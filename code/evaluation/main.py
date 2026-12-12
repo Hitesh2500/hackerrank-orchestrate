@@ -316,6 +316,8 @@ or arithmetic; if you believe a record is missing, re-read the evidence listing 
 {checks}
 
 Agent tool calls in order: {tools}
+(view_media returned images or video frames to the agent. Visual details it reports, such as what a frame shows,
+cannot be checked from this text listing: treat them as unverifiable, not invented, when view_media was called.)
 
 The agent's submitted plan:
 {plan}
@@ -338,16 +340,24 @@ JUDGE_SCHEMA = {"type": "object", "properties": {
 def compact_evidence(cid: str) -> str:
     """Readable listing of everything the agent could see at the cutoff."""
     from agent.tools import CaseTools
-    ev = CaseTools(cid).get_case_evidence()
-    out = ["SCOPES:"]
+    tools = CaseTools(cid)
+    ev = tools.get_case_evidence()
+    out = ["CAMPAIGN BRIEF:", ev["campaign_brief"].strip(), "SCOPES:"]
     for s in ev["scopes"]:
-        out.append(f"- {s['scope_id']}: {s['region'] or s['country']}, {s['platform']} {s['channel']}, {s['os']}, "
-                   f"{s['language']}, {s['audience']}; eligible={s['eligible']}; cap={s['max_spend_usd']}")
+        out.append(f"- {s['scope_id']}: {s['country']} / {s['region']}, {s['platform']} {s['channel']}, device "
+                   f"{s['device']}, os {s['os']}, language {s['language']}, age {s['age_band']}, audience "
+                   f"'{s['audience']}'; eligible={s['eligible']}; cap={s['max_spend_usd']}")
     out.append("DELIVERIES (records visible at as_of):")
     for d in ev["deliveries"] + ev["referenced_deliveries_outside_case_scopes"]:
         out.append(f"- {d['delivery_id']}: {d['ad_id']} ({d['ad_source']}) in {d['scope_id']} "
                    f"(eligible={d['scope_eligible']}), {d['delivery_date']}, spend ${d['spend_usd']}, "
-                   f"impressions {d['impressions']}, clicks {d['clicks']}")
+                   f"impressions {d['impressions']}, clicks {d['clicks']}, interactions {d['interactions']}, "
+                   f"video starts {d['video_starts']}")
+        if d.get("video_segment_count"):
+            segs = tools.get_video_segments(d["delivery_id"])["segments"]
+            out.append("    video segments: " + "; ".join(
+                f"{s['segment_report_id']} {s['window']} playbacks {s['playbacks_at_start']}->{s['playbacks_at_end']}"
+                f" CTA clicks {s['cta_clicks']}" for s in segs))
         for r in d["outcome_reports"]:
             cnt = r["count"] if r["count"] is not None else f"PENDING until {r['settles_on']}"
             note = f" [{r['measurement_definition']}]" if r["measurement_definition"] else ""
@@ -370,7 +380,8 @@ def compact_evidence(cid: str) -> str:
                      f"Assignment: {' | '.join(sorted({r['assignment_method'] for r in rows_ab}))}")
     out.append("ADS:")
     for a in ev["ads"]:
-        out.append(f"- {a['ad_id']} ({a['ad_source']}, {a['brand']}): CTA '{a['cta']}', copy: {a['ad_copy']}")
+        out.append(f"- {a['ad_id']} ({a['ad_source']}, {a['brand']}): CTA '{a['cta']}', media "
+                   f"{a['media_paths'] or 'none (text only)'}, copy: {a['ad_copy']}")
     return "\n".join(out)
 
 
