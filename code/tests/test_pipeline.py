@@ -168,7 +168,7 @@ def test_use_llm_without_provider_warns_and_continues(tmp_path, capsys):
 
 def test_cli_main_writes_valid_file(tmp_path, capsys):
     out = tmp_path / "o.csv"
-    code = cli.main(["--no-llm", "--requests", str(SAMPLE_REQUESTS_PATH), "--out", str(out)])
+    code = cli.main(["--no-llm", "--no-traces", "--requests", str(SAMPLE_REQUESTS_PATH), "--out", str(out)])
     captured = capsys.readouterr()
     assert code == 0, captured
     assert "cases=37" in captured.out and "output validation: OK" in captured.out
@@ -184,14 +184,14 @@ def test_cli_nonzero_when_output_invalid(tmp_path, monkeypatch, capsys):
         return ""  # an empty rationale is invalid output
 
     monkeypatch.setattr(pipeline, "build_rationale", bad_rationale)
-    code = cli.main(["--no-llm", "--requests", str(SAMPLE_REQUESTS_PATH), "--out", str(tmp_path / "o.csv"),
+    code = cli.main(["--no-llm", "--no-traces", "--requests", str(SAMPLE_REQUESTS_PATH), "--out", str(tmp_path / "o.csv"),
                      "--cases", "case_01"])
     assert code == 1
     assert "rationale is empty" in capsys.readouterr().err
 
 
 def test_cli_unknown_case_exit_2(tmp_path, capsys):
-    code = cli.main(["--no-llm", "--requests", str(SAMPLE_REQUESTS_PATH), "--out", str(tmp_path / "o.csv"),
+    code = cli.main(["--no-llm", "--no-traces", "--requests", str(SAMPLE_REQUESTS_PATH), "--out", str(tmp_path / "o.csv"),
                      "--cases", "case_nope"])
     assert code == 2
 

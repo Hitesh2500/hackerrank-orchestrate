@@ -41,6 +41,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
 
+from campaign_agent.agent.tools import ToolRegistry, media_type
+from campaign_agent.agent.trace import Tracer
 from campaign_agent.constraints import extract_constraints
 from campaign_agent.constraints.models import RequestConstraints
 from campaign_agent.data import DataStore, load_requests
@@ -91,6 +93,13 @@ class PipelineHooks:
     rationale_fn: Callable[["PlanResult"], str] | None = None
 
 
+def default_hooks(store: DataStore) -> PipelineHooks:
+    """Deterministic defaults: test designer plus creative candidates bound to ``store``."""
+    from campaign_agent.engine.creative import make_creative_fn
+
+    return PipelineHooks(creative_fn=make_creative_fn(store))
+
+
 # --------------------------------------------------------------------------
 # results
 # --------------------------------------------------------------------------
@@ -124,6 +133,8 @@ class RunSummary:
     problems: list[str] = field(default_factory=list)  # output validation problems
     ref_problem_cases: list[str] = field(default_factory=list)
     note_cases: int = 0
+    traces_dir: Path | None = None
+    traces_written: int = 0
 
     @property
     def ok(self) -> bool:
@@ -137,6 +148,8 @@ class RunSummary:
         if self.ref_problem_cases:
             lines.append(f"warning: evidence validation problems in {len(self.ref_problem_cases)} case(s): "
                          + ", ".join(self.ref_problem_cases[:10]))
+        if self.traces_dir is not None:
+            lines.append(f"traces: {self.traces_written} written to {self.traces_dir}")
         lines.append(f"output validation: {'OK' if self.ok else f'{len(self.problems)} problem(s)'}")
         return "\n".join(lines)
 
@@ -226,37 +239,60 @@ def build_plan(
     hooks: PipelineHooks | None = None,
     *,
     strict: bool = False,
+    tracer: Tracer | None = None,
+    trace_mode: str = "deterministic",
 ) -> PlanResult:
     """Run every deterministic stage for one request.
 
     ``strict=True`` raises ``ValueError`` when the evidence refs fail :func:`validate_refs`
     (tests); otherwise the problems are kept on the result (``ref_problems``) and in ``notes``.
+
+    With a ``tracer`` (issue #27) the run is recorded: ``run_start``/``request``, the evidence
+    retrieval through the agent :class:`ToolRegistry` (get_request, get_brief, list_scopes,
+    query_performance, get_ad_limits, list_comparisons/get_ab_test, then inspect_creative /
+    get_video_segments for the funded ads), one ``stage`` event per pipeline stage and the
+    ``validation`` of the evidence refs.  The engine itself keeps computing from the data layer, so
+    its numbers do not depend on the tracer; the tool results are cross-checked against it
+    (``validation: tool_crosscheck``).  The tracer is *not* closed here: :func:`finish_trace`
+    appends ``final_row`` / ``run_end`` once the row is written.
     """
-    hooks = hooks or PipelineHooks()
+    hooks = hooks or default_hooks(store)
+    registry: ToolRegistry | None = None
+    perf: dict[str, Any] | None = None
+    if tracer is not None:
+        if not tracer.events:
+            tracer.run_start(request.as_of, trace_mode)
+            tracer.request(asdict(request))
+        registry = ToolRegistry.for_case(store, request, tracer)
+        perf = _retrieve_case_evidence(registry)
     t: dict[str, float] = {}
     clock = time.perf_counter
     t0 = clock()
     notes: list[str] = []
 
-    def lap(name: str) -> None:
+    def lap(name: str, summary: Any = None) -> None:
         nonlocal t0
         now = clock()
         t[name] = now - t0
+        if tracer is not None:
+            tracer.stage(name, summary, (now - t0) * 1000)
         t0 = now
 
     constraints = extract_constraints(request.question, asdict(request))
-    lap("constraints")
+    lap("constraints", {"archetypes": sorted(constraints.archetypes), "asks_for_counts": bool(constraints.asks_for_counts)})
     plan, pairs = al.plan_case(store, request, constraints)
     notes += plan.notes
-    lap("plan")
+    lap("plan", {"allocations": len(plan.allocations), "allocated_usd": plan.allocated_usd,
+                 "unallocated_usd": plan.unallocated_budget_usd, "excluded": len(plan.excluded), "notes": len(plan.notes)})
 
     include_counts = bool(constraints.asks_for_counts or constraints.per_arm_media_usd is not None)
     metrics_json = [p.to_json(include_counts) for p in pairs]
-    lap("metrics")
+    lap("metrics", {"pairs": len(pairs), "pending": sum(1 for p in pairs if "pending" in (p.primary.status, p.secondary.status)),
+                    "unavailable": sum(1 for p in pairs if "unavailable" in (p.primary.status, p.secondary.status))})
 
     comparisons = analyze_case_comparisons(store, request)
     comparisons_json: list[dict[str, Any]] = [c.to_json() for c in comparisons]
-    lap("comparisons")
+    lap("comparisons", {"analyzed": [c.comparison_id for c in comparisons]})
 
     proposed: list[dict[str, Any]] = []
     proposed_ids: list[str] = []
@@ -270,7 +306,7 @@ def build_plan(
             notes.append(f"proposed tests unavailable: {type(exc).__name__}: {exc}")
             proposed, proposed_ids = [], []
     comparisons_json += proposed
-    lap("proposed_tests")
+    lap("proposed_tests", {"proposed": len(proposed), "available": hooks.proposed_tests_fn is not None})
 
     # ---- evidence ----------------------------------------------------------
     capacity = build_capacity(store, request, constraints)
@@ -300,14 +336,16 @@ def build_plan(
             creative.append(clean)
             for sid in ids + ([clean["source_id"]] if isinstance(clean.get("source_id"), str) else []):
                 ev.extend(ref_for_source_id(store, request, sid))
-    lap("evidence")
+    lap("evidence", {"refs": len(ev.refs), "creative_entries": len(creative)})
 
     ref_problems = validate_refs(ev.refs, store, request, peer_ids=ev.peer_ids)
+    if tracer is not None:
+        tracer.validation("evidence_refs", ref_problems)
     if ref_problems:
         notes.append(f"evidence validation: {len(ref_problems)} problem(s)")
         if strict:
             raise ValueError(f"{request.case_id}: evidence refs invalid: " + "; ".join(ref_problems[:5]))
-    lap("validate_refs")
+    lap("validate_refs", {"problems": len(ref_problems)})
 
     row = PlanRow(
         case_id=request.case_id,
@@ -325,8 +363,71 @@ def build_plan(
     if hooks.rationale_fn is not None:
         rationale = hooks.rationale_fn(result) or rationale
     row.rationale = rationale
-    lap("rationale")
+    lap("rationale", {"chars": len(rationale)})
+    if registry is not None:
+        _trace_creative_inspection(registry, result)
+        tracer.validation("tool_crosscheck", _crosscheck(perf, pairs))
+        tracer.mark_processed()
     return result
+
+
+# --------------------------------------------------------------------------
+# tracing helpers (issue #27)
+# --------------------------------------------------------------------------
+def _retrieve_case_evidence(reg: ToolRegistry) -> dict[str, Any]:
+    """The retrieval calls an agent would make first; returns the ``query_performance`` result."""
+    reg.call("get_request")
+    reg.call("get_brief")
+    reg.call("list_scopes")
+    perf = reg.call("query_performance")
+    reg.call("get_ad_limits")
+    listed = reg.call("list_comparisons")
+    for c in (listed.get("data") or {}).get("comparisons", []):
+        reg.call("get_ab_test", {"comparison_id": c["comparison_id"]})
+    return perf
+
+
+def _trace_creative_inspection(reg: ToolRegistry, result: "PlanResult", max_ads: int = 6, max_videos: int = 3) -> None:
+    """Inspect the creative of the funded ads (and the video segments of the funded video ads)."""
+    store = reg.ctx.store
+    funded = list(dict.fromkeys(a.ad_id for a in result.plan.allocations))[:max_ads]
+    videos = 0
+    for ad_id in funded:
+        reg.call("inspect_creative", {"ad_id": ad_id})
+        ad = store.ad(ad_id)
+        if ad is not None and media_type(ad.media_path) == "video" and videos < max_videos:
+            did = next((p.delivery_ids[0] for p in result.pairs if p.ad_id == ad_id and p.delivery_ids), None)
+            if did:
+                reg.call("get_video_segments", {"delivery_id": did})
+                videos += 1
+
+
+def _crosscheck(perf: dict[str, Any] | None, pairs: Sequence[PairMetrics]) -> list[str]:
+    """Problems where the ``query_performance`` tool and the engine disagree on a pair's metrics."""
+    if not perf or not perf.get("ok"):
+        return ["query_performance failed"]
+    tool = {(p["scope_id"], p["ad_id"]): p["metrics"] for p in perf["data"]["pairs"]}
+    problems: list[str] = []
+    for p in pairs:
+        m = tool.get((p.scope_id, p.ad_id))
+        if m is None:
+            problems.append(f"{p.ad_id}@{p.scope_id}: missing from tool result")
+            continue
+        got = (m["primary"]["value"], m["primary"]["status"], m["secondary"]["value"], m["secondary"]["status"], m["spend_usd"])
+        want = (p.primary.value, p.primary.status, p.secondary.value, p.secondary.status, round(p.spend_usd + 0.0, 2))
+        if got != want:
+            problems.append(f"{p.ad_id}@{p.scope_id}: tool {got} != engine {want}")
+    return problems
+
+
+def finish_trace(tracer: Tracer, result: "PlanResult", contract_problems: Sequence[str] = (), *,
+                 status: str = "ok", error: str | None = None) -> None:
+    """Append ``validation: output_contract``, ``final_row`` and ``run_end`` and write the file."""
+    if status == "ok":
+        tracer.validation("output_contract", contract_problems)
+        tracer.final_row(result.row)
+    tracer.run_end(status, error)
+    tracer.close()
 
 
 # --------------------------------------------------------------------------
@@ -349,11 +450,15 @@ def run(
     hooks: PipelineHooks | None = None,
     *,
     strict_refs: bool = False,
+    traces_dir: Path | str | None = None,
 ) -> RunSummary:
     """Plan every request (or just ``case_ids``), write ``out_path`` and validate it.
 
     The validator checks exactly the planned case ids (coverage is relaxed for a subset, never
     skipped).  Validation problems are returned on the summary (the CLI exits non-zero).
+
+    ``traces_dir`` (default ``None`` = no traces; the CLI passes ``code/traces``) writes one
+    ``<case_id>.jsonl`` agent trace per planned case (see :mod:`campaign_agent.agent.trace`).
     """
     t0 = time.perf_counter()
     requests_path, out_path = Path(requests_path), Path(out_path)
@@ -368,11 +473,26 @@ def run(
             raise KeyError(f"unknown case id(s) in {requests_path.name}: {', '.join(missing)}")
         requests = [r for r in requests if r.case_id in set(wanted)]
     results: list[PlanResult] = []
+    tracers: dict[str, Tracer] = {}
+    mode = "llm" if use_llm and llm_provider_configured() else "deterministic"
     with DataStore() as store:
+        hooks = hooks or default_hooks(store)
         for req in requests:
-            results.append(build_plan(store, req, hooks, strict=strict_refs))
+            tracer = Tracer(req.case_id, traces_dir) if traces_dir is not None else None
+            if tracer is not None:
+                tracers[req.case_id] = tracer
+            try:
+                results.append(build_plan(store, req, hooks, strict=strict_refs, tracer=tracer, trace_mode=mode))
+            except BaseException as exc:
+                if tracer is not None:
+                    tracer.run_end("error", f"{type(exc).__name__}: {exc}")
+                    tracer.close()
+                raise
     write_output([r.row for r in results], out_path, requests_path)
     problems = validate_output(out_path, requests_path, case_ids=[r.case_id for r in results])
+    for r in results:
+        if r.case_id in tracers:
+            finish_trace(tracers[r.case_id], r, [p for p in problems if r.case_id in p])
     return RunSummary(
         cases=len(results),
         allocated_usd=sum(r.plan.allocated_usd for r in results),
@@ -382,4 +502,6 @@ def run(
         problems=problems,
         ref_problem_cases=[r.case_id for r in results if r.ref_problems],
         note_cases=sum(1 for r in results if r.notes),
+        traces_dir=Path(traces_dir) if traces_dir is not None else None,
+        traces_written=len(tracers),
     )

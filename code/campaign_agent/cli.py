@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from campaign_agent.paths import DEFAULT_OUTPUT_PATH, DEFAULT_REQUESTS_PATH
+from campaign_agent.paths import DEFAULT_OUTPUT_PATH, DEFAULT_REQUESTS_PATH, DEFAULT_TRACES_DIR
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -32,6 +32,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--no-llm", action="store_true", help="Disable LLM usage (deterministic only)"
     )
+    parser.add_argument(
+        "--traces",
+        type=Path,
+        default=DEFAULT_TRACES_DIR,
+        help="Directory for per-case agent traces, one <case_id>.jsonl each (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--no-traces", action="store_true", help="Do not write agent traces"
+    )
     return parser
 
 
@@ -40,7 +49,10 @@ def main(argv: list[str] | None = None) -> int:
     from campaign_agent.pipeline import run
 
     try:
-        summary = run(args.requests, args.out, case_ids=args.cases, use_llm=not args.no_llm)
+        summary = run(
+            args.requests, args.out, case_ids=args.cases, use_llm=not args.no_llm,
+            traces_dir=None if args.no_traces else args.traces,
+        )
     except (OSError, KeyError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
