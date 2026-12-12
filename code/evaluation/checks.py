@@ -28,6 +28,7 @@ from campaign_agent.engine.evidence import validate_refs
 from campaign_agent.engine.limits import parse_limit_row
 from campaign_agent.io.output import HEADER, validate_output
 
+from . import isolation
 from .facts import CONFIRMED, PairFact, CaseFacts, arm_facts
 from .rows import OutputRow, is_num
 from .traces import Trace
@@ -320,12 +321,33 @@ def _appears(value: float, text: str) -> bool:
     return False
 
 
+def _arm_alternatives(f: CaseFacts, rows: list) -> dict[str, list[float]]:
+    """Per arm, the primary values a finding may legitimately report: the pooled value and, for arms
+    spanning several deliveries (not pooled when assignment is contaminated), each delivery's own value."""
+    out: dict[str, list[float]] = {}
+    for arm in arm_facts(f, rows).values():
+        if arm.primary_value is not None:
+            out.setdefault(arm.arm_id, []).append(arm.primary_value)
+    return out
+
+
+def _per_delivery_values(f: CaseFacts, rows: list) -> dict[str, list[float]]:
+    out: dict[str, list[float]] = {}
+    for r in rows:
+        sub = arm_facts(f, [r]).get(r.arm_id)
+        if sub is not None and sub.primary_value is not None:
+            out.setdefault(r.arm_id, []).append(sub.primary_value)
+    return out
+
+
 def _comparison_checks(ctx: CaseContext) -> list[CheckResult]:
     f, r, store = ctx.facts, ctx.request, ctx.store
     case_dels = {d.delivery_id for d in f.bundle.deliveries}
     peer_dels = {d.delivery_id for d in store.peer_deliveries(r.campaign_id)}
     hard: list[str] = []
     soft: list[str] = []
+    iso_bad: list[str] = []
+    iso_warn: list[str] = []
     ids: list[str] = []
     n = 0
     for c in ctx.row.dicts("comparisons_json"):
@@ -347,13 +369,34 @@ def _comparison_checks(ctx: CaseContext) -> list[CheckResult]:
         if arms_out != arms_data:
             hard.append(f"{cid} arms {sorted(arms_out)} != recorded {sorted(arms_data)}")
         finding = c.get("finding") if isinstance(c.get("finding"), str) else ""
-        for arm in arm_facts(f, rows).values():
-            if arm.primary_value is not None and not _appears(arm.primary_value, finding):
-                soft.append(f"{cid} {arm.arm_id}: recomputed primary {arm.primary_value:g} not found in finding")
+        pooled = _arm_alternatives(f, rows)
+        per_del = _per_delivery_values(f, rows)
+        for arm in sorted(arms_data):
+            want = pooled.get(arm)
+            if not want:
+                continue
+            seen = any(_appears(v, finding) for v in want)
+            dvals = per_del.get(arm, [])
+            if not seen and len(dvals) >= 2 and all(_appears(v, finding) for v in dvals):
+                seen = True  # unpooled multi-delivery arm: per-delivery values reported instead
+            if not seen:
+                soft.append(f"{cid} {arm}: recomputed primary {want[0]:g} not found in finding")
+        iso = isolation.classify(store, cid, rows)
+        caveat = bool(isolation.CAVEAT_RE.search(finding))
+        if not iso.isolated and not caveat:
+            iso_bad.append(f"{cid} does not isolate one element ({'; '.join(iso.reasons)}) but the finding has no "
+                           "full-ad caveat")
+        elif iso.isolated and re.search(r"no single element|compare the full ad|not isolated", finding, re.I):
+            iso_warn.append(f"{cid} isolates {iso.element!r} yet the finding withholds element credit")
     if not n:
         return []
-    return [_res("comparison_records", "reasoning", hard, f"{n} analyzed comparison(s) match recorded ids, arms, cutoff", ids),
-            _res("comparison_finding_numbers", "reasoning", soft, "findings state the recomputed arm primaries", ids, WARN)]
+    out = [_res("comparison_records", "reasoning", hard, f"{n} analyzed comparison(s) match recorded ids, arms, cutoff", ids),
+           _res("comparison_finding_numbers", "reasoning", soft, "findings state the recomputed arm primaries", ids, WARN),
+           _res("comparison_isolation", "reasoning", iso_bad,
+                "element credit only where the comparison isolates it (full-ad caveat otherwise)", ids)]
+    if iso_warn:
+        out.append(_res("comparison_isolation_conservative", "reasoning", iso_warn, "", ids, WARN))
+    return out
 
 
 def _quoted_test_costs(f: CaseFacts) -> set[float]:
@@ -410,6 +453,214 @@ def _test_feasibility_checks(ctx: CaseContext) -> list[CheckResult]:
     return out
 
 
+_STOP = frozenset("the and for with from per that this have into over after before than then once only each".split())
+OBJECTIVE_RE = re.compile(r"cost|cheaper|lower|net value|profit|outcomes?|more |fewer|higher|volume|revenue|orders?", re.I)
+AWAITING_RE = re.compile(r"test is awaiting approval|awaiting approval|draft (?:creative )?test", re.I)
+
+
+def _tokens(text: str, min_len: int = 4) -> list[str]:
+    return [t for t in re.findall(r"[a-z0-9]+", (text or "").lower().replace("_", " ")) if len(t) >= min_len and t not in _STOP]
+
+
+def _stem(t: str) -> str:
+    return t[:5]
+
+
+def _limit_in_text(limit: float, text: str) -> bool:
+    return any(abs(n - limit) < 1e-9 for n in _numbers(text))
+
+
+def _proposed_test_checks(ctx: CaseContext) -> list[CheckResult]:
+    r, row = ctx.request, ctx.row
+    props = [x for x in row.dicts("comparisons_json") if x.get("status") == "proposed"]
+    if not props:
+        return []
+    shape, rule = [], []
+    for p in props:
+        tag = f"proposed test {'/'.join(map(str, p.get('arms', [])))[:40]!r}"
+        arms = p.get("arms")
+        if not (isinstance(arms, list) and len(arms) == 2 and all(isinstance(a, str) and a.strip() for a in arms)):
+            shape.append(f"{tag} must name exactly two arms")
+        for k in ("varied", "held_fixed"):
+            v = p.get(k)
+            if not (isinstance(v, list) and v and all(isinstance(x, str) and x.strip() for x in v)):
+                shape.append(f"{tag} {k} is missing or empty")
+        if p.get("comparison_id") is not None:
+            shape.append(f"{tag} must have a null comparison_id")
+        dr = p.get("decision_rule")
+        if not (isinstance(dr, str) and dr.strip()):
+            rule.append(f"{tag} has no decision_rule")
+            continue
+        ev = {_stem(t) for t in _tokens(r.success_event)}
+        has_primary = bool(OBJECTIVE_RE.search(dr)) or len(ev & {_stem(t) for t in _tokens(dr)}) >= 2
+        sec = {_stem(t) for t in _tokens(r.secondary_metric, 3)} - {"rate"}
+        has_sec_metric = not sec or bool(sec & {_stem(t) for t in _tokens(dr, 3)})
+        has_limit = _limit_in_text(r.secondary_limit_pct, dr)
+        if not has_primary:
+            rule.append(f"{tag} decision_rule does not mention the primary metric")
+        if not has_sec_metric:
+            rule.append(f"{tag} decision_rule does not name the secondary metric ({r.secondary_metric})")
+        if not has_limit:
+            rule.append(f"{tag} decision_rule omits the secondary limit {r.secondary_limit_pct:g}")
+    out = [_res("proposed_test_shape", "reasoning", shape, f"{len(props)} proposed test(s): two arms, varied and held_fixed filled"),
+           _res("proposed_test_decision_rule", "reasoning", rule,
+                "decision rule names the primary metric and the secondary metric with its limit")]
+    if AWAITING_RE.search(r.question):
+        out.append(_awaiting_approval_check(ctx, props))
+    return out
+
+
+def _awaiting_approval_check(ctx: CaseContext, props: list[dict]) -> CheckResult:
+    """A draft test that is only awaiting approval must not hold money back from the allocation:
+    the budget left unallocated may not exceed what the passing, uncapped candidates cannot absorb."""
+    f, r, row = ctx.facts, ctx.request, ctx.row
+    cons = f.constraints
+    if cons.blocks_indivisible or cons.block_options:
+        return CheckResult("test_awaiting_approval_allocations", "reasoning", SKIP, "indivisible blocks: not replayed")
+    cap = f.fresh_capacity()
+    left = float(r.budget_usd)
+    for p in sorted((p for p in f.pairs.values() if f.passes(p)), key=lambda p: (f.rank_key(p), p.key)):
+        av = cap.available(p.scope_id, p.ad_id)
+        take = left if av is None else min(left, av)
+        if take > 0:
+            cap.consume(p.scope_id, p.ad_id, take)
+            left -= take
+    total = sum(a.amount for a in row.allocations)
+    reserved = (r.budget_usd - total) - left  # money unallocated beyond what no candidate could take
+    problems = []
+    if reserved > 1 + 1e-9:
+        problems.append(f"${reserved:g} of the budget was held back although the test is only awaiting approval")
+    for p in props:
+        est = p.get("estimated_cost_usd")
+        un = row.unallocated
+        if is_num(est) and un is not None and un + total > r.budget_usd + CENTS:
+            problems.append("allocations + unallocated exceed the budget")
+    return _res("test_awaiting_approval_allocations", "reasoning", problems,
+                "the draft test (awaiting approval) does not reduce the allocation")
+
+
+def _cited_report_checks(ctx: CaseContext) -> list[CheckResult]:
+    """Cited outcome / secondary reports for the case's deliveries must be the ones the as_of snapshot selects."""
+    f, r, row = ctx.facts, ctx.request, ctx.row
+    b = f.bundle
+    selected = {i for p in f.pairs.values() for i in p.report_ids}
+    cited = [x for x in row.evidence_ids]
+    bad, hard = [], []
+    for sid in dict.fromkeys(cited):
+        rec = ctx.store.get_record(sid)
+        if isinstance(rec, OutcomeReport):
+            relevant = rec.event == r.success_event and rec.stage == "outcome"
+        elif isinstance(rec, SecondaryReport):
+            relevant = rec.metric == r.secondary_metric
+        else:
+            continue
+        if not relevant or sid in selected or rec.reported_on > r.as_of:
+            continue  # unrelated metric, selected, or (future: handled by the cutoff check)
+        if rec.delivery_id not in {d.delivery_id for d in b.deliveries}:
+            continue  # peer / test arms
+        siblings = [x for x in selected if ctx.store.get_record(x) is not None
+                    and getattr(ctx.store.get_record(x), "delivery_id", None) == rec.delivery_id
+                    and type(ctx.store.get_record(x)) is type(rec)]
+        (hard if siblings and not any(x in cited for x in siblings) else bad).append(
+            f"{sid} is not the report selected at {r.as_of} for {rec.delivery_id}"
+            + (f" (selected: {', '.join(siblings)})" if siblings else ""))
+    return [_res("cited_reports_selected", "reasoning", hard or bad,
+                 "cited outcome/secondary reports are the ones selected at the cutoff", hard + bad,
+                 FAIL if hard else WARN)]
+
+
+# ------------------------------------------------------------ creative claims
+TS = r"(\d{1,2}):(\d{2}(?:\.\d)?)"
+TS_RE = re.compile(TS + r"(?:\s*[\u2013\u2014-]+\s*" + TS + r")?")
+QUOTE_RE = re.compile(r"[\u201c\"]([^\u201d\"]{4,})[\u201d\"]")
+IMAGE_RE = re.compile(r"image|photo|still|picture|visual|thumbnail|cup|shot|frame|logo|colou?r|background", re.I)
+
+
+def _secs(m: str, s: str) -> float:
+    return int(m) * 60 + float(s)
+
+
+def _norm_text(s: str) -> str:
+    s = s.replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
+    return re.sub(r"\s+", " ", s).strip().lower()
+
+
+def creative_checks(ctx: CaseContext) -> list[CheckResult]:
+    row, r = ctx.row, ctx.request
+    if row is None or row.broken:
+        return []
+    recs = row.dicts("creative_recommendations_json")
+    if not recs:
+        return []
+    f, store = ctx.facts, ctx.store
+    case_dels = {d.delivery_id for d in f.bundle.deliveries}
+    campaign_ads = {a.ad_id for a in store.ads(r.campaign_id, include_peer=False)}
+    ref_segments = [i for i in row.evidence_ids if i.startswith("video-segment_")]
+    ts_bad, quote_bad, unbacked, image_n = [], [], [], 0
+    ts_n = quote_n = 0
+    for k, rec in enumerate(recs):
+        ref = rec.get("reference") if isinstance(rec.get("reference"), str) else ""
+        ad_id = rec.get("ad_variant_id")
+        tag = f"rec {k + 1} ({ad_id or 'new idea'})"
+        m = TS_RE.search(ref)
+        if m:
+            ts_n += 1
+            lo = _secs(m.group(1), m.group(2))
+            hi = _secs(m.group(3), m.group(4)) if m.group(3) else None
+            sids = [rec["source_id"]] if isinstance(rec.get("source_id"), str) and rec["source_id"].startswith("video-segment_") \
+                else ref_segments
+            if not sids:
+                unbacked.append(f"{tag} cites {ref!r} but no video-segment source")
+                continue
+            problems = []
+            for sid in sids:
+                seg = store.get_record(sid)
+                if not isinstance(seg, VideoSegment):
+                    problems.append(f"{sid} does not exist")
+                    continue
+                d = store.delivery(seg.delivery_id)
+                if d is None or not (seg.delivery_id in case_dels or d.ad_id in campaign_ads):
+                    problems.append(f"{sid} is not a delivery of {r.case_id}/{r.campaign_id}")
+                    continue
+                if ad_id and d.ad_id != ad_id:
+                    problems.append(f"{sid} belongs to {d.ad_id}, not {ad_id}")
+                    continue
+                s0, s1 = seg.segment_start_ms / 1000, seg.segment_end_ms / 1000
+                if hi is None:
+                    ok = s0 - 0.1 <= lo <= s1 + 0.1
+                else:
+                    ok = abs(lo - s0) <= 0.1 + 1e-9 and abs(hi - s1) <= 0.1 + 1e-9
+                if ok:
+                    problems = []
+                    break
+                problems.append(f"{sid} spans {s0:g}-{s1:g}s, reference says {ref!r}")
+            if problems:
+                ts_bad.append(f"{tag}: {problems[0]}")
+        elif ref:
+            q = QUOTE_RE.findall(ref)
+            if q:
+                quote_n += 1
+                ads = [store.ad(ad_id)] if ad_id else [store.ad(i) for i in sorted(campaign_ads)]
+                hay = [_norm_text(" ".join(filter(None, (a.ad_copy, a.cta)))) for a in ads if a]
+                for text in q:
+                    t = _norm_text(text).rstrip(".\u2026 ")
+                    if not any(t in h for h in hay):
+                        quote_bad.append(f"{tag}: quoted copy {text[:50]!r} not in the ad's copy/CTA")
+            elif IMAGE_RE.search(ref):
+                image_n += 1
+    out: list[CheckResult] = []
+    if ts_n:
+        out.append(_res("creative_timestamps", "reasoning", ts_bad, f"{ts_n} timestamp reference(s) match a cited video segment"))
+        if unbacked:
+            out.append(_res("creative_timestamp_sources", "evidence", unbacked, "", (), WARN))
+    if quote_n:
+        out.append(_res("creative_copy_quotes", "reasoning", quote_bad, f"{quote_n} quoted copy reference(s) appear in the ad"))
+    if image_n:
+        out.append(CheckResult("creative_image_claims", "reasoning", SKIP,
+                               f"{image_n} image-detail claim(s) need the multimodal cache (#25), not checked"))
+    return out
+
+
 MONEY_WORDS = re.compile(r"budget|limit|cap\b|caps\b|capped|unallocated|leave|left|remain|reserve|hold|unspent|"
                          r"rate|pending|\$\d|%|room|stock|ceiling", re.I)
 
@@ -442,6 +693,9 @@ def reasoning_checks(ctx: CaseContext) -> list[CheckResult]:
 
     out.extend(_comparison_checks(ctx))
     out.extend(_test_feasibility_checks(ctx))
+    out.extend(_proposed_test_checks(ctx))
+    out.extend(_cited_report_checks(ctx))
+    out.extend(creative_checks(ctx))
 
     probs = []
     if not row.rationale.strip():
