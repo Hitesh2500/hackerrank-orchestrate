@@ -1,0 +1,2 @@
+# Python 3.10+. External tools: ffmpeg/ffprobe on PATH, and the Claude Code CLI (`claude`) signed in.
+pillow>=10
