@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+/log.txt
+/output.csv
+/code.zip
+/chat_transcript.zip
+/agent-trace.zip
+/agent-trace/
+/submission-stage/
+/submission-verify/
+/code/traces/
