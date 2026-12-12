@@ -9,6 +9,7 @@ import csv
 import functools
 import os
 import sqlite3
+import threading
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,14 +25,22 @@ DBS = ("ads", "ad_limits", "ab_tests", "case_scopes", "delivery_report",
        "outcome_reports", "secondary_reports", "video_segment_metrics")
 
 
-@functools.lru_cache(maxsize=None)
+_local = threading.local()
+
+
 def _db() -> sqlite3.Connection:
-    """One in-memory connection with every dataset file attached read-only."""
-    con = sqlite3.connect(":memory:", uri=True, check_same_thread=False)
-    con.row_factory = sqlite3.Row
-    for name in DBS:
-        uri = (DATASET / f"{name}.sqlite").resolve().as_uri() + "?mode=ro"
-        con.execute("ATTACH DATABASE ? AS " + name, (uri,))
+    """One in-memory connection per thread with every dataset file attached read-only.
+
+    sqlite3 connections cache prepared statements, so sharing one across threads can mix result rows.
+    """
+    con = getattr(_local, "con", None)
+    if con is None:
+        con = sqlite3.connect(":memory:", uri=True)
+        con.row_factory = sqlite3.Row
+        for name in DBS:
+            uri = (DATASET / f"{name}.sqlite").resolve().as_uri() + "?mode=ro"
+            con.execute("ATTACH DATABASE ? AS " + name, (uri,))
+        _local.con = con
     return con
 
 
