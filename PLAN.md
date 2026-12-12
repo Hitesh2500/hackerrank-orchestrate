@@ -83,7 +83,8 @@ code/
                        # report exclusions, unit terms, incentive, test cost/fit/deadline math)
   agent/tools.py       # tools the model calls: brief, scopes, deliveries, reports, limits,
                        # ab_test, video_segments, ad, view_media, compute_plan(params)
-  agent/media.py       # image load; ffmpeg frames at segment bounds; carousel = newline paths
+  agent/media.py       # image load; ffmpeg frames at segment bounds; carousel = newline paths;
+                       # ffmpeg volumedetect for sound vs silent (no speech model)
   agent/llm.py         # Anthropic tool loop, usage logging, per-case JSONL trace
   agent/validate.py    # output contract + budget/eligibility/cap/limit/as_of checks
   agent/prompts/       # system prompt
@@ -132,6 +133,10 @@ The deterministic checks in S7 cover:
 
 ## 7. Known limits
 
-- **Audio is not analysed.** There is no offline speech model, and the Claude API takes no audio. Videos are judged from frames, copy and segment metrics.
+- **No audio input to the model.** No request asks about spoken words or music.
+  - The audio-related cases (237, 614) ask for a cut that works without sound or for mute autoplay, and are judged from what is visible in the first seconds.
+  - The "dialogue teaser" slot (cases 246, 379) is defined by a visual shot.
+  - A loudness check covers sound vs silent: ffmpeg measures the Cadbury `ad_23` cut at −91 dB (silent) and `ad_21` at −15 dB.
+  - Speech is not transcribed (no offline model, and the Claude API takes no audio).
 - **Output is not fully reproducible.** Sampling settings can't be set on current models, so text varies between runs. Numbers come from code and are deterministic, and the model's per-case outputs are cached for reruns.
 - **The scoring rubric is not published.** Field conventions copy the sample (`spend_usd`, `qualifying_outcomes`, statuses, `source_id` prefixes).
