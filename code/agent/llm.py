@@ -106,6 +106,8 @@ def run_case(case_id: str, model: str, effort: str | None, trace_path: Path, tim
                     continue
                 if ev.get("type") == "result":
                     result_event = ev
+                if ev.get("type") == "stream_event":   # token deltas; full messages are kept
+                    continue
                 fh.write(json.dumps(_strip_images(ev), ensure_ascii=False) + "\n")
         seconds = round(time.time() - t0, 1)
 
