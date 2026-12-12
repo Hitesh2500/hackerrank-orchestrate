@@ -52,6 +52,8 @@ def recompute(req, delivery_id, excluded):
     if o is not None:
         if o["count"] is not None:
             out["count"], out["pstatus"] = int(o["count"]), "confirmed"
+            if req["objective"] == "cost_per_outcome" and out["count"] == 0:
+                out["pstatus"] = "unavailable"     # zero denominator: no usable cost per outcome
         elif o["settles_on"]:
             out["pstatus"] = "pending"
     if s is not None:
@@ -156,9 +158,17 @@ def check_case(row: dict, rec: dict | None, tools: list[dict]) -> dict:
     if has_seg and re.search(r"timestamp|opening|segment|playback|footage|first seconds|CTA clicks", q, re.I):
         (ok if "get_video_segments" in names else fail)("evidence", "video segment metrics retrieved"
                                                         if "get_video_segments" in names else "segment data exists but was not retrieved")
-    visual_ref = any(re.search(r"\d{2}:\d{2}", c.get("reference") or "")
-                     or re.search(r"image|frame|shot|scene|visual|photo|still|footage", c.get("element") or "", re.I)
-                     for c in crs)
+    def is_visual_claim(c):
+        ref = (c.get("reference") or "").strip()
+        if re.search(r"\d{2}:\d{2}", ref):
+            return True
+        a = data.ad(c.get("ad_variant_id") or "") or {}
+        quoted = ref.strip("\"'“”‘’ ")
+        if quoted and quoted in (a.get("ad_copy") or ""):
+            return False                      # a quoted line of copy, available in the evidence pack
+        return bool(re.search(r"\b(shows?|shown|frame|scene|background|visible|on-screen|overlay|close-up|"
+                              r"holding|wearing|logo|pictured|appears)\b", ref, re.I))
+    visual_ref = any(is_visual_claim(c) for c in crs)
     if crs and visual_ref and wants_creative and "view_media" not in names and "get_video_segments" not in names:
         fail("evidence", "visual creative detail cited without inspecting the creative")
     elif "view_media" in names:
@@ -263,7 +273,7 @@ def check_case(row: dict, rec: dict | None, tools: list[dict]) -> dict:
                     and unalloc > 0.005 and not params.get("scope_ids") and not params.get("exclude_ads") \
                     and not params.get("min_outcomes") \
                     and (elig[sid]["max_spend_usd"] is None or elig[sid]["max_spend_usd"] > 0) \
-                    and any((in_effect_limit(sid, ad, req["as_of"]) or 1) > 0 for _, ad in opts):
+                    and any(lim is None or lim > 0 for lim in (in_effect_limit(sid, ad, req["as_of"]) for _, ad in opts)):
                 fail("decision", f"budget left unallocated while {opts[0][1]} in {sid} qualified")
 
     # ---------------- request terms applied
