@@ -138,23 +138,73 @@ def _funded_sentence(request: Request, plan: AllocationPlan, names: _Names, zero
     budget = fmt_usd(plan.budget_usd)
     if zero_budget:
         return f"The budget is {budget}, so nothing can be funded."
+    if not plan.allocations and plan.mode == "block" and plan.blocks:
+        return _block_sentence(request, plan, names, [], "", "")
     if not plan.allocations:
         return f"No placement qualifies for the {budget} budget."
     items: list[str] = []
     for a in plan.allocations:
         pair = names.pairs.get((a.ad_id, a.scope_id))
-        extra = _unit_phrase(request, pair) if plan.mode == "greedy" else a.detail
+        extra = _unit_phrase(request, pair) if plan.mode == "greedy" else ("" if plan.blocks else a.detail)
         items.append(f"{a.ad_id} in {names.place(a.scope_id)} ({fmt_usd(a.amount_usd)}" + (f", {extra}" if extra else "") + ")")
     if plan.unallocated_budget_usd <= 0:
         spent = f"the whole {budget} budget"
     else:
         spent = f"{fmt_usd(plan.allocated_usd)} of the {budget} budget"
     lim = f"{words(request.secondary_metric)} {limit_phrase(request)}"
+    if plan.mode == "block" and plan.blocks:
+        return _block_sentence(request, plan, names, items, spent, lim)
     if plan.mode == "greedy":
         return (f"Fund {_capped(items)}, using {spent}: the {_objective_clause(request)} among placements "
                 f"with a settled {lim}.")
     return (f"Book {_capped(items)}, using {spent}; each has a settled {lim} and the booking fits the stated "
             "caps and indivisible blocks.")
+
+
+def _block_metric(request: Request, b: dict) -> str:
+    """'11 projected outcomes' / '21 projected outcomes, net $46.65'."""
+    out = f"{b['projected_outcomes']} projected outcomes"
+    if request.objective == "net_value" and b.get("net_usd") is not None:
+        out += f", net {fmt_usd(b['net_usd'])}"
+    return out
+
+
+def _block_sentence(request: Request, plan: AllocationPlan, names: _Names, items: list[str], spent: str, lim: str) -> str:
+    """Block booking: the booked block versus every other priced block (projected outcomes / net)."""
+    booked = [b for b in plan.blocks if b["booked"]]
+    others = [b for b in plan.blocks if not b["booked"]]
+    key = (lambda b: -(b["net_usd"] if request.objective == "net_value" else b["projected_outcomes"]))
+    others.sort(key=lambda b: (key(b), b["scope_id"], b["ad_id"]))
+
+    def blk(b: dict) -> str:
+        return f"{b['ad_id']} in {names.place(b['scope_id'])} at {fmt_usd(b['price_usd'])}: {_block_metric(request, b)}"
+
+    if not booked:
+        why = "positive net value" if request.objective == "net_value" else "a valid projection"
+        return (f"Book nothing from the {fmt_usd(plan.budget_usd)} budget: no whole block offers {why} "
+                f"({_capped([blk(b) for b in others])}).")
+    rest = f"; other blocks: {_capped([blk(b) for b in others])}" if others else ""
+    best = "net value" if request.objective == "net_value" else "projected outcomes"
+    return (f"Book {_capped(items)}, using {spent}: the single whole block with the highest {best} "
+            f"({_block_metric(request, booked[0])}{rest}), with a settled {lim}. Blocks cannot be split.")
+
+
+def _shared_cap_sentence(plan: AllocationPlan, names: _Names) -> str:
+    info = plan.shared_cap
+    if not info:
+        return ""
+    out = ""
+    if info["cap_usd"] is not None:
+        sup = info.get("superseded") or []
+        replaced = (", superseding " + _join([f"{fmt_usd(h['cap_usd'])} of {fmt_date(h['effective_on'])}" for h in sup])
+                    ) if sup else ""
+        verb = "binds" if info["binding"] else "is respected"
+        out = (f"The shared cap of {fmt_usd(info['cap_usd'])} (effective {fmt_date(info['effective_on'])}{replaced}) "
+               f"{verb}: {_join(info['ads'])} together get {fmt_usd(info['allocated_usd'])}.")
+    for h in info.get("future") or []:
+        out += (" " if out else "") + (f"A {fmt_usd(h['cap_usd'])} cap starting {fmt_date(h['effective_on'])} is after "
+                                       "the cutoff and not applied.")
+    return out
 
 
 def _held_back_sentence(request: Request, plan: AllocationPlan, names: _Names, zero_budget: bool) -> str:
@@ -166,6 +216,8 @@ def _held_back_sentence(request: Request, plan: AllocationPlan, names: _Names, z
             continue
         if zero_budget and e.reason_code == al.BUDGET_EXHAUSTED:
             continue
+        if plan.mode == "block" and plan.blocks and e.reason_code in (al.BLOCK_NOT_SELECTED, al.NONPOSITIVE_NET):
+            continue  # shown in the block comparison
         groups.setdefault(_group_key(e.reason_code), []).append(e)
 
     def best(exs: list[Exclusion]) -> Exclusion:
@@ -195,13 +247,23 @@ def _held_back_sentence(request: Request, plan: AllocationPlan, names: _Names, z
             what = f"{sec} is unavailable"
         else:
             what = f"{sec} is not settled"
-        parts.append(f"{ex}: {what}{when}" if len(exs) == 1 else
-                     f"{len(exs)} placements have unsettled results{when} (such as {ex})")
+        need = ""
+        if plan.min_confirmed_outcomes is not None:
+            need = f" (pending outcomes do not count toward the required {plan.min_confirmed_outcomes} confirmed)"
+        parts.append(f"{ex}: {what}{when}{need}" if len(exs) == 1 else
+                     f"{len(exs)} placements have unsettled results{when}{need} (such as {ex})")
     for code, exs in groups.items():
         if code in (_FAILS, _PENDING):
             continue
         b = best(exs)
         ex = names.where(b.ad_id, b.scope_id)
+        if code == al.BELOW_MIN_OUTCOMES:
+            ex_ = b.extra
+            n_, have = ex_.get("minimum", plan.min_confirmed_outcomes), ex_.get("outcomes")
+            lead = f"{ex} has only {have} confirmed outcomes" if len(exs) == 1 else \
+                f"{len(exs)} placements fall short (best: {ex} with {have} confirmed outcomes)"
+            parts.append(f"{lead}, below the required minimum of {n_}")
+            continue
         single, plural = _OTHER.get(code, ("{ex} was excluded", "{n} placements were excluded (such as {ex})"))
         parts.append(single.format(ex=ex) if len(exs) == 1 else plural.format(n=len(exs), ex=ex))
     out = ("Not funded: " + "; ".join(parts) + ".") if parts else ""
@@ -220,7 +282,9 @@ def _tail_sentence(request: Request, plan: AllocationPlan, names: _Names) -> str
     pend = [names.pairs.get((e.ad_id or "", e.scope_id)) for e in plan.excluded
             if e.ad_id and e.reason_code in (al.SECONDARY_NOT_SETTLED, al.PRIMARY_NOT_CONFIRMED, al.ZERO_OUTCOMES)]
     dates = sorted(d for p in pend if (d := _pending_date_iso(p)))
-    if not plan.allocations:
+    if not plan.allocations and plan.mode == "block" and plan.blocks:
+        reason = "no whole block can be booked"
+    elif not plan.allocations:
         reason = "nothing qualifies at the cutoff"
     elif plan.mode in ("block", "options"):
         reason = "the remainder cannot buy another whole block or option"
@@ -254,6 +318,7 @@ def build_rationale(
     zero = plan.budget_usd <= 0
     parts = [
         _funded_sentence(request, plan, names, zero),
+        _shared_cap_sentence(plan, names),
         _held_back_sentence(request, plan, names, zero),
         _tail_sentence(request, plan, names) if not zero else "",
     ]

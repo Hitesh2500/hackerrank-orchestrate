@@ -58,6 +58,7 @@ from campaign_agent.data import DataStore
 from campaign_agent.data.models import Request
 from campaign_agent.engine.limits import (
     CapacityModel,
+    _shared_cap_in_force,
     CapSource,
     build_capacity,
     parse_limit_row,
@@ -113,6 +114,8 @@ class Exclusion:
     reason_code: str
     detail: str
     source_ids: tuple[str, ...] = ()
+    # structured facts for the rationale (e.g. ``{"outcomes": 7, "minimum": 9}``); not part of equality
+    extra: dict[str, Any] = field(default_factory=dict, compare=False)
 
     def to_json(self) -> dict[str, Any]:
         return {"ad_variant_id": self.ad_id, "scope": {"scope_id": self.scope_id},
@@ -128,6 +131,10 @@ class AllocationPlan:
     excluded: list[Exclusion] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     mode: str = "greedy"  # greedy | block
+    # -- explanation facts (consumed by rationale.py; all optional) ----------------------------
+    min_confirmed_outcomes: int | None = None  # question: "Require at least N confirmed outcomes"
+    shared_cap: dict[str, Any] | None = None  # see :func:`shared_cap_info` (+ ``allocated_usd``, ``binding``)
+    blocks: list[dict[str, Any]] = field(default_factory=list)  # block mode: every priced+projected block
 
     @property
     def allocated_usd(self) -> int | float:
@@ -222,8 +229,11 @@ def rule_secondary_ok(c: Candidate, ctx: Context) -> Exclusion | None:
 def rule_min_confirmed_outcomes(c: Candidate, ctx: Context) -> Exclusion | None:
     n = ctx.constraints.min_confirmed_outcomes
     if n is not None and (c.pair.qualifying_outcomes or 0) < n:
-        return _excl(c, BELOW_MIN_OUTCOMES,
-                     f"{c.pair.qualifying_outcomes or 0} confirmed outcomes < required minimum {n}")
+        have = c.pair.qualifying_outcomes or 0
+        ex = _excl(c, BELOW_MIN_OUTCOMES,
+                   f"{have} confirmed outcomes < required minimum {n} (unproven option)")
+        ex.extra.update(outcomes=have, minimum=n)
+        return ex
     return None
 
 
@@ -362,9 +372,16 @@ def plan_case(store: DataStore, request: Request, constraints: RequestConstraint
         elif ex is None and request.objective == "net_value":
             ex = rule_value_basis(c, ctx)
         if ex is not None:
+            n_min = constraints.min_confirmed_outcomes
+            if n_min is not None and ex.reason_code in (PRIMARY_NOT_CONFIRMED, ZERO_OUTCOMES):
+                # pending / missing outcomes are not confirmed ones, so they cannot meet the minimum either
+                ex = replace(ex, detail=f"{ex.detail}; unconfirmed outcomes do not count toward the "
+                                        f"required minimum of {n_min}")
+                ex.extra.update(minimum=n_min)
             plan.excluded.append(ex)
         else:
             cands.append(c)
+    plan.min_confirmed_outcomes = constraints.min_confirmed_outcomes
 
     budget = _floor_usd(request.budget_usd) or 0
     if budget < request.budget_usd - 1e-9:
@@ -377,12 +394,52 @@ def plan_case(store: DataStore, request: Request, constraints: RequestConstraint
         plan_greedy(plan, cands, ctx, budget)
     if constraints.blocks_indivisible and plan.mode == "greedy":
         plan.notes.append("unsupported: fixed multi-option booking menu for this objective (issue #16); planned by plain greedy")
+    plan.shared_cap = _shared_cap_facts(plan, ctx, store.scopes(request.case_id), budget)
     if budget == 0:
         plan.notes.append("zero budget: nothing to allocate")
     if not plan.allocations and budget > 0:
         plan.notes.append("no placement qualifies; the whole budget is left unallocated")
 
     return plan, _complete_primaries(pairs, ctx, blank_value)
+
+
+def shared_cap_info(constraints: RequestConstraints, as_of: str) -> dict[str, Any] | None:
+    """The question-stated shared cap in force at ``as_of`` and the history around it.
+
+    ``{"cap_usd", "effective_on", "ads", "superseded": [{effective_on, cap_usd}], "future": [...]}``
+    or ``None`` when the question states no shared cap.  The controlling cap is the latest one with
+    ``effective_on <= as_of``; earlier ones are superseded, later ones are not yet effective.
+    """
+    ads = list(constraints.shared_cap_ads or [])
+    hist = sorted(constraints.shared_cap_history or [], key=lambda h: h["effective_on"])
+    if not ads or not (hist or constraints.shared_cap_usd is not None):
+        return None
+    cap, eff = _shared_cap_in_force(constraints, as_of)
+    if not hist and cap is not None:
+        hist = [{"effective_on": eff, "cap_usd": cap}]
+    return {
+        "cap_usd": cap, "effective_on": eff, "ads": ads,
+        "superseded": [{"effective_on": h["effective_on"], "cap_usd": h["cap_usd"]}
+                       for h in hist if h["effective_on"] <= as_of and h["effective_on"] != eff],
+        "future": [{"effective_on": h["effective_on"], "cap_usd": h["cap_usd"]}
+                   for h in hist if h["effective_on"] > as_of],
+    }
+
+
+def _shared_cap_facts(plan: AllocationPlan, ctx: Context, scopes: list[Any], budget: int) -> dict[str, Any] | None:
+    info = shared_cap_info(ctx.constraints, ctx.request.as_of)
+    if info is None:
+        return None
+    named = set(info["ads"])
+    used = sum(a.amount_usd for a in plan.allocations if a.ad_id in named)
+    cap = info["cap_usd"]
+    info["allocated_usd"] = _num(used)
+    # binding: the cap, not the budget or the per-ad limits alone, kept dollars unspent
+    info["binding"] = (cap is not None and cap < budget - 1e-9 and used >= cap - 1e-9 and any(
+        a.limited_by == "cap" and any(src.kind == "question_shared_cap" for src in a.cap_sources)
+        for a in plan.allocations))
+    info["source_id"] = plan.case_id
+    return info
 
 
 def plan_greedy(plan: AllocationPlan, cands: list[Candidate], ctx: Context, budget: int) -> None:
@@ -453,9 +510,13 @@ def plan_blocks(plan: AllocationPlan, cands: list[Candidate], ctx: Context, budg
         if c.projected <= 0:
             plan.excluded.append(_excl(c, PROJECTED_ZERO, "projected outcomes for the block round down to zero"))
             continue
+        rec: dict[str, Any] = {"ad_id": c.ad_id, "scope_id": c.scope_id, "price_usd": _num(price),
+                               "projected_outcomes": c.projected, "net_usd": None, "booked": False}
+        plan.blocks.append(rec)
         if obj == "net_value":
             net = c.projected * (c.unit_value - ctx.incentive) - price
             c.net_usd = net
+            rec["net_usd"] = round(float(net), 2) + 0.0
             if net <= 0:
                 plan.excluded.append(_excl(c, NONPOSITIVE_NET,
                                            f"projected net value {float(net):.2f} USD after the reservation price is not positive"))
@@ -480,6 +541,9 @@ def plan_blocks(plan: AllocationPlan, cands: list[Candidate], ctx: Context, budg
             plan.excluded.append(_excl(c, BUDGET_EXHAUSTED, "block no longer fits the remaining budget / capacity"))
             continue
         amount = int(c.price)
+        for rec in plan.blocks:
+            if (rec["ad_id"], rec["scope_id"]) == (c.ad_id, c.scope_id):
+                rec["booked"] = True
         srcs = tuple(cap.sources(c.scope_id, c.ad_id))
         cap.consume(c.scope_id, c.ad_id, amount)
         remaining -= amount

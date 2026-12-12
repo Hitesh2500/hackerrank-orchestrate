@@ -55,7 +55,8 @@ def fmt_usd(x: float | int | None) -> str:
     if x is None:
         return "$?"
     x = round(float(x), 2)
-    return f"${int(x):,}" if x == int(x) else f"${x:,.2f}"
+    sign, x = ("-", -x) if x < 0 else ("", x)
+    return f"{sign}${int(x):,}" if x == int(x) else f"{sign}${x:,.2f}"
 
 
 def fmt_date(iso: str | None) -> str:
@@ -268,10 +269,50 @@ def refs_for_video_segment(seg: VideoSegment) -> list[Ref]:
                 f"{fmt_int(seg.playbacks_at_end)} reaching the end, {cta}.", "video-segment")]
 
 
+def _join_and(items: Sequence[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def question_rule_sentences(request: Request) -> list[str]:
+    """Short facts about rules that live only in the request's question (cited via the case id):
+    a shared cap with its superseded / future history, and a minimum confirmed-outcome requirement."""
+    from dataclasses import asdict
+
+    from campaign_agent.constraints import extract_constraints
+    from campaign_agent.engine.allocator import shared_cap_info
+
+    try:
+        cons = extract_constraints(request.question, asdict(request))
+    except Exception:  # evidence must never break the run
+        return []
+    out: list[str] = []
+    info = shared_cap_info(cons, request.as_of)
+    if info is not None:
+        ads = _join_and(info["ads"])
+        if info["cap_usd"] is not None:
+            sent = (f"The request states a shared cap of {fmt_usd(info['cap_usd'])} across {ads} together, "
+                    f"effective {fmt_date(info['effective_on'])}, which controls at the cutoff")
+            if info["superseded"]:
+                sent += "; the " + _join_and([f"{fmt_usd(h['cap_usd'])} cap effective {fmt_date(h['effective_on'])}"
+                                              for h in info["superseded"]]) + " is superseded"
+            out.append(sent + ".")
+        for h in info["future"]:
+            out.append(f"A {fmt_usd(h['cap_usd'])} shared cap takes effect {fmt_date(h['effective_on'])}, "
+                       "after the cutoff, so it is not applied.")
+    n = cons.min_confirmed_outcomes
+    if n is not None:
+        out.append(f"The request requires at least {n} confirmed outcomes before funding an unproven option; "
+                   "pending reports do not count.")
+    return out
+
+
 def refs_for_case(store: DataStore, request: Request, pairs: Sequence[PairMetrics], capacity: Any | None = None) -> list[Ref]:
     """Base-layer refs in sample order: case, then per scope (first use): scope/cap
     refs, then each pair's outcome + secondary report."""
     out = refs_for_request(request)
+    extra = question_rule_sentences(request)
+    if extra:  # the case ref is the citation for rules stated only in the question text
+        out = [Ref(out[0].source_id, out[0].detail + " " + " ".join(extra), out[0].kind)]
     scopes = {s.scope_id: s for s in store.scopes(request.case_id)}
     seen: set[str] = set()
     for p in pairs:
