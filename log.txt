@@ -1,0 +1,184 @@
+## [2026-12-12T13:04:01+00:00] SESSION START
+
+tool=Codex Desktop
+model=GPT-6 (exact runtime build unavailable)
+Repo Root: /Users/joecarter/Documents/Codex/2026-12-12/new-chat/hackerrank-orchestrate-december26
+Branch: main (upstream starter)
+Worktree: main
+Parent Agent: none
+
+## [2026-12-12T13:04:01+00:00] Earlier MCP setup turns (retrospective summary)
+
+User Prompt:
+[Summary of preceding setup turns] Asked how to add the HackerRank Orchestrate MCP, confirmed setup, then asked what the MCP does.
+
+Agent Response Summary:
+Explained installation and the distinction between uploading draft files and final submission.
+
+Actions:
+- Checked the local Codex installation and confirmed the server entry was enabled. Authentication was listed as Unknown.
+- Consulted the official Orchestrate guide. No hackathon entry was uploaded.
+
+Context:
+tool=Codex Desktop
+model=GPT-6
+Earlier installation dialogue is summarized here. No campaign solution had been built in those turns.
+
+## [2026-12-12T13:04:01+00:00] First worked campaign and evidence retrieval
+
+User Prompt:
+[The user pasted the public December challenge and repository URL. The full public description is in problem_statement.md; repeated text omitted here.] “here is the full description of the problem, could you help me to work through the following”
+User selected: “Build it together step by step, starting with one worked case”.
+
+Agent Response Summary:
+Used the first published sample to demonstrate an allocation. The code retrieves evidence by case and reporting cutoff. It is the first component of the agent.
+
+Actions:
+- Read the repository instructions, source CSV, SQLite tables, published example and media. Retrieved upstream files through GitHub because the shell could not resolve github.com.
+- Wrote code/case_evidence.py. Loaded all 37 sample evidence packets and the first scored request, and checked the cutoff on returned dated reports.
+- For the Starbucks case, computed fulfilled-order costs and uninstall rates from reports. Verified the Boston text and Seattle video allocations and the unallocated balance against the sample after calculation.
+- A native media decoding attempt failed. Inspected frames from 3 to 4 seconds with the video viewer and verified the order-ahead phone shot.
+- No scored predictions, full evaluator, or submission archives were generated at this stage.
+
+Context:
+tool=Codex Desktop
+model=GPT-6
+Worktree: main
+Sample: case_01. Source selection: cutoff June 5, decision June 7, 2026.
+
+
+## [2026-12-12T13:10:22+00:00] VS Code repository overview
+
+User Prompt:
+could you give me a high level overview of this problem, including explainations etc of everything that is in the hackranker-orchestrate file that is in my files, the one I am wokring on through visual studio code.
+
+Agent Response Summary:
+Explained the challenge, folder contents, relational evidence, worked IKEA example, and hand-in. Identified that VS Code opens a separate starter checkout from the earlier Codex work.
+
+Actions:
+- Read the VS Code workspace location and inspected that checkout's Git status, code sizes, CSV headers and counts, SQLite schemas, sample plan and media counts.
+- Compared the two checkouts. Shared project files match. Only the Codex checkout contains the earlier retrieval helper and development log.
+- Read the local starter documentation. No solution code or scored output was changed.
+
+Context:
+tool=Codex Desktop
+model=GPT-6
+Branch: main. Development transcript continues in the existing Codex checkout.
+
+## [2026-12-12T13:13:37+00:00] First implementation milestone
+
+User Prompt:
+okay so what do we need to work on first?
+
+Agent Response Summary:
+Proposed starting in the VS Code checkout with the existing retrieval helper and the first sample, then computing cost per fulfilled order and the guardrail per delivery.
+
+Actions:
+- Verified the VS Code checkout still lacked the helper and log.
+- Called the existing helper against the VS Code dataset. The sample returned four deliveries. The Seattle text uninstall numerator was missing with a June 8 settlement date.
+
+Context:
+tool=Codex Desktop
+model=GPT-6
+Branch: main. No changes to the agent or the VS Code checkout.
+
+## [2026-12-12T13:29:06+00:00] Step 2: cost per outcome and seven-day uninstalls
+
+User Prompt:
+1 - done, lets do 2
+
+Agent Response Summary:
+Built a per-delivery calculator for the two metrics in the first worked case and a case-level comparison with the four worked metric pairs. Prepared a local patch for the participant's separate VS Code checkout.
+
+Actions:
+- Confirmed the VS Code checkout had the helper and development log from step 1.
+- Added code/delivery_metrics.py and code/evaluation/check_delivery_metrics.py in the Codex checkout.
+- The sample_checks child agent independently reviewed the scoped outcome and uninstall snapshots, the two reporting dates, and pending, zero, and threshold edge cases; it made no file changes.
+- The four decisions on the uninstall limit were fail, pass, pass, and pending. Verified costs of $6, $9, $6 and $10 from each delivery's qualifying outcomes.
+- Prepared the code and append-only log update as a patch for the separate VS Code checkout.
+
+Context:
+tool=Codex Desktop
+model=GPT-6
+Branch: main. Parent agent: root. Read-only collaborator: sample_checks.
+Case: case_01, June 5, 2026 cutoff. Budget allocation is the next milestone.
+
+## [2026-12-12T13:37:37+00:00] Steps 3 and 4: allocate and evaluate the first complete campaign plan
+
+User Prompt:
+okay can you complete the next 2 steps and then summary what you have done
+
+Agent Response Summary:
+Implemented a budget allocator and an end-to-end worked case, with experiment findings, a proposed opening test based on the actual video, an eight-column CSV, and an audit trace. The next two steps were interpreted as budget allocation followed by generation and verification of a complete sample plan. No final challenge submission was made.
+
+Actions:
+- Confirmed the VS Code copy already had step 2. Changes were developed in the separate writable Codex checkout.
+- The allocation collaborator built and tested eligibility, shared scope caps, ad ceilings, capacity, cent arithmetic, and conservative handling of repeated deliveries.
+- The compare collaborator joined experimental arms to deliveries and calculated the recorded primary and secondary results.
+- The creative collaborator decoded the local video and used Tesseract OCR to inspect an engagement-selected frame. Used a local mpv decoder and a temporary Tesseract.js command adapter with English weights in this sandbox. The CLI supports FFmpeg/mpv and Tesseract. An early native Vision OCR attempt failed in the sandbox.
+- The evaluator collaborator independently verified the plan and trace, including checks against the published example and deliberately corrupted inputs. The main session verified the complete CSV and trace against fresh data, compared the allocation, four metric pairs, comparison IDs/types and creative segment with the supplied example, and reran allocation and metric regression tests.
+- Generated worked-plan.csv and worked-trace.json for the practice request, plus a synchronization patch for the VS Code checkout. These are practice outputs.
+
+Context:
+tool=Codex Desktop
+model=GPT-6
+Branch: main. Worktree: main. Parent agent: root. Collaborators: allocation, compare, creative, evaluator (same workspace).
+Scope: sample case_01; no scored batch. Creative test is separate from today's rollout budget.
+
+## [2026-12-12T13:58:20+00:00] Earlier turn: remaining steps (retrospective summary)
+
+User Prompt:
+how many steps are left to complete this project?
+
+Agent Response Summary:
+Described the remaining milestones following the first worked campaign.
+
+Actions:
+- Steps 5 to 8 generalise the agent, validate the practice cases and run the scored cases. Step 9 covers the submission artifacts. The original reply is summarised here.
+
+Context:
+tool=Codex Desktop
+model=GPT-6 (exact runtime build unavailable)
+Branch: main. Worktree: writable Codex checkout. Parent agent: root.
+
+## [2026-12-12T13:58:20+00:00] Earlier turn: high-level explanation (retrospective summary)
+
+User Prompt:
+could you explain on a high level what you have done so far
+
+Agent Response Summary:
+Reviewed the first worked campaign and the relationship between retrieval, measurement, allocation and checking.
+
+Actions:
+- The prior work generated worked-plan.csv and worked-trace.json. This entry summarises the preceding conversational turn.
+
+Context:
+tool=Codex Desktop
+model=GPT-6 (exact runtime build unavailable)
+Branch: main. Worktree: writable Codex checkout. Parent agent: root.
+
+## [2026-12-12T13:58:20+00:00] Steps 5 to 8: general agent, practice validation and scored run
+
+User Prompt:
+lefts continue to complete up until step 8 of this then and then we can you generate a new overview of everything that you have done.
+
+After you have given all of that, we can look at step 9
+
+Agent Response Summary:
+Generalised the worked agent and built a separate saved-output evaluator. Generated the 37 practice and 500 scored CSV records using the same code. Recorded one per-case trace and verdict, the practice reference comparison and the model usage report. Wrote PROJECT_OVERVIEW.md. Step 9 and platform submission are deferred.
+
+Actions:
+- Development took place in the writable Codex checkout. The separate VS Code checkout was read to verify its starting state and prepare an update patch. No challenge inputs were edited.
+- The allocation and sample_checks collaborators worked on objective definitions, dates, net value, indivisible bookings, signed limits, and independent checks of the practice metrics and scored decisions.
+- The compare and creative collaborators worked on randomized arms, overlap, fixed variables, prices, inventory, deadline and creative restrictions. The creative workflow used observations of supplied local images and timestamped frames, local OCR and a content-hash cache. These observations describe artwork; runtime uses no cached campaign answers.
+- The insights and evaluator collaborators worked on case-specific calculations, citations and independent checks, including test mutations, per-case trace coverage and reference comparisons. The parent agent implemented local semantic evidence ranking with the trained Apple English word embedding model, batch generation and report writing.
+- Review of intermediate runs identified repeated treatment copy, confusion between a funded ad and the ad named for a future test, references to unsigned terms, and a proposed test missing when neither quoted slot could run. Corrected these in the general planner and reran. For overlapping store deliveries the output gives a conditional range; a store-address hold now identifies the location in the supplied artwork.
+- Both final batches ran on the Mac with the default Python command and the native Swift semantic ranker. All 37 published allocations and balances and 270 reference metric pairs matched. All 500 scored cases passed the local evaluator. There is no published answer key for these scored cases. Passed 9 measurement, 11 allocation and 6 evaluator regression tests.
+- For the scored output: 96 completed comparisons, 189 proposed tests, 499 local embedding batches, 1,845 uncached vocabulary lookups, 72 media file reads, 380 verified artwork observation lookups, zero fresh OCR invocations in the final scored run, zero hosted calls and zero metered model tokens. Development assistant usage is outside the reported run cost.
+- Wrote the overview, run instructions and a local update patch for steps 5–8. The packaging and code-assistant session export milestone is still open.
+
+Context:
+tool=Codex Desktop
+model=GPT-6 (exact runtime build unavailable)
+Branch: main. Worktree: writable Codex checkout. Parent agent: root.
+Collaborators: allocation, compare, creative, evaluator, insights, sample_checks. Tool activity summarised; raw coding-session export belongs to step 9.

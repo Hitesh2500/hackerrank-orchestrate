@@ -1,0 +1,37 @@
+{
+  "split": "practice",
+  "requests": 37,
+  "output_sha256": "fe74a8e6f052b5d7b1f61ab3dfbaa2697a174e94ed2433b9b1e829d19ca014d4",
+  "verdicts": {
+    "PASS": 37
+  },
+  "retrieval_engines": {
+    "Apple NaturalLanguage English word embeddings, revision 1 (300 dimensions)": 34,
+    "no qualitative records": 3
+  },
+  "totals": {
+    "embedding_batches": 34,
+    "word_vector_lookups": 914,
+    "allocations": 59,
+    "creative_recommendations": 7,
+    "completed_comparisons": 2,
+    "proposed_tests": 7
+  },
+  "usage": {
+    "embedding_batches": 34,
+    "word_vector_lookups": 914,
+    "media": {
+      "frame_ocr_cache_hits": 2,
+      "asset_file_reads": 5,
+      "visual_description_cache_hits": 6
+    }
+  },
+  "practice_comparison": {
+    "allocations_exact": 37,
+    "metric_rows_matched": 270,
+    "metric_rows_reference": 270,
+    "experiment_coverage_exact": 37,
+    "creative_ad_coverage_exact": 37,
+    "test_feasibility_mismatches": 0
+  }
+}

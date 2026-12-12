@@ -1,0 +1,28 @@
+{
+  "split": "scored",
+  "requests": 500,
+  "output_sha256": "dc5bb6ae931c5979e67c67e41d72d96938db7f5f1b5e1235e9ff2e708720410c",
+  "verdicts": {
+    "PASS": 500
+  },
+  "retrieval_engines": {
+    "Apple NaturalLanguage English word embeddings, revision 1 (300 dimensions)": 499,
+    "no qualitative records": 1
+  },
+  "totals": {
+    "embedding_batches": 499,
+    "word_vector_lookups": 1845,
+    "allocations": 584,
+    "creative_recommendations": 248,
+    "completed_comparisons": 96,
+    "proposed_tests": 189
+  },
+  "usage": {
+    "embedding_batches": 499,
+    "word_vector_lookups": 1845,
+    "media": {
+      "asset_file_reads": 72,
+      "visual_description_cache_hits": 380
+    }
+  }
+}
