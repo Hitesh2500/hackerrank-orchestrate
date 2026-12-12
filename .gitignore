@@ -1,0 +1,11 @@
+/output.csv
+/code.zip
+/chat_transcript.zip
+/agent-trace.zip
+/agent-trace/
+/submission-stage/
+/log.txt
+/code/evaluation/scored_traces.jsonl
+__pycache__/
+*.py[cod]
+*.zip
