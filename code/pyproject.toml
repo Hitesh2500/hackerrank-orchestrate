@@ -1,0 +1,16 @@
+[project]
+name = "campaign-agent"
+version = "0.1.0"
+description = "Marketing budget allocation agent and evaluator"
+requires-python = ">=3.14"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
