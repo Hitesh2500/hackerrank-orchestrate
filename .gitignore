@@ -1,0 +1,13 @@
+log.txt
+/output.csv
+code.zip
+chat_transcript.zip
+agent-trace.zip
+agent-trace/
+submission-stage/
+.venv/
+__pycache__/
+.env
+.cache/
+*.pyc
+.pytest_cache/
