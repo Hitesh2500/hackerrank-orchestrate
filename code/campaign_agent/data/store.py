@@ -305,12 +305,27 @@ class DataStore:
                         "FROM video_segment_metrics.video_segment_metrics WHERE segment_report_id=?", (sid,))
             return r[0] if r else None
         if sid.startswith("case_"):
-            return load_all_requests().get(sid)
+            return self._requests().get(sid)
         return None
 
     # -- convenience -------------------------------------------------------
+    def _requests(self) -> dict[str, Request]:
+        """Both request CSVs, parsed once per store (data is static)."""
+        m = self._cache.get("requests")
+        if m is None:
+            m = self._cache["requests"] = load_all_requests()
+        return m
+
     def case_bundle(self, case_id: str) -> CaseBundle:
-        req = load_all_requests().get(case_id)
+        """Raw rows linked to a case; memoised per store (treat the lists as read-only)."""
+        key = ("case_bundle", case_id)
+        hit = self._cache.get(key)
+        if hit is None:
+            hit = self._cache[key] = self._build_bundle(case_id)
+        return hit
+
+    def _build_bundle(self, case_id: str) -> CaseBundle:
+        req = self._requests().get(case_id)
         scopes = self.scopes(case_id)
         dels = self.deliveries(case_id)
         dids = [d.delivery_id for d in dels]

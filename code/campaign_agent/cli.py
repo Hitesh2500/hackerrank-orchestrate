@@ -36,6 +36,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    build_parser().parse_args(argv)
-    print("campaign_agent: not implemented yet", file=sys.stderr)
-    return 0
+    args = build_parser().parse_args(argv)
+    from campaign_agent.pipeline import run
+
+    try:
+        summary = run(args.requests, args.out, case_ids=args.cases, use_llm=not args.no_llm)
+    except (OSError, KeyError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    print(summary.render())
+    for problem in summary.problems[:20]:
+        print(f"invalid: {problem}", file=sys.stderr)
+    return 0 if summary.ok else 1

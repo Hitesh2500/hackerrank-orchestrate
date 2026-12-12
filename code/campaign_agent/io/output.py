@@ -11,7 +11,7 @@ import re
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 HEADER = [
     "case_id",
@@ -287,8 +287,12 @@ def _check_evidence(cid, items, add):
             add(f"{p}: detail must be a non-empty string")
 
 
-def validate_output(path: Path | str, requests_path: Path | str, *, strict: bool = True) -> list[str]:
+def validate_output(path: Path | str, requests_path: Path | str, *, strict: bool = True,
+                    case_ids: Iterable[str] | None = None) -> list[str]:
     """Return a list of problems (empty == valid).
+
+    ``case_ids`` restricts the *coverage* check to those ids (a partial run); rows are still
+    validated against the full request file, and rows outside the request file are flagged.
 
     strict=False skips cross-checks against the request (budget sum and secondary
     metric/operator/limit) and the source_id format check.
@@ -376,7 +380,7 @@ def validate_output(path: Path | str, requests_path: Path | str, *, strict: bool
                     if not _is_str(e.get("source_id")) or not _is_str(e.get("detail")):
                         add(f"{cid} evidence_refs[{i}]: source_id and detail must be non-empty strings")
 
-    for cid in requests:
+    for cid in (requests if case_ids is None else list(dict.fromkeys(case_ids))):
         if cid not in seen:
             add(f"missing case_id {cid}")
     return problems
