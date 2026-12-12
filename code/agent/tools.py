@@ -228,6 +228,14 @@ def plan_params_schema() -> dict:
             "incentive_per_outcome": {"type": "number"},
             "extra_constraints": {"type": "array", "items": lim,
                                   "description": "Other secondary metrics that must also pass (percent limits)."},
+            "secondary_overrides": {"type": "array", "items": {"type": "object", "properties": {
+                "ad_id": {"type": "string"}, "scope_id": {"type": "string"},
+                "numerator": {"type": "integer"}, "denominator": {"type": "integer"},
+                "basis": {"type": "string"}},
+                "required": ["ad_id", "scope_id", "numerator", "denominator", "basis"]},
+                "description": "Only when the request itself defines how to bound a pending secondary metric and "
+                               "tells you to decide on that bound (e.g. worst case with unresolved items counted "
+                               "as failures). Give the bounded numerator/denominator and the basis."},
             "shared_caps": {"type": "array", "items": {"type": "object", "properties": {
                 "ad_ids": {"type": "array", "items": {"type": "string"}}, "cap_usd": {"type": "number"},
                 "scope_ids": {"type": "array", "items": {"type": "string"}}}, "required": ["ad_ids", "cap_usd"]}},

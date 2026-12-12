@@ -136,10 +136,26 @@ plan answers the question and whether its claims follow from the evidence.
 On the 37 samples, all checks pass. Negative controls each fail as expected: an ineligible scope, an over-limit
 amount, a failing secondary, a wrong metric, a citation after the cutoff, wrong arms, and an unreconciled budget.
 
+## Results of the submitted run
+
+- `output.csv`: 500 rows, exact header, every scored `case_id` once, compact single-line JSON, UTF-8 with LF line
+  endings, no model failures, no contract errors.
+- `evaluation/evaluation.md`:
+  - 340 PASS, 155 PASS WITH NOTES, 5 FAIL.
+  - All deterministic checks pass in all 500 cases; the 5 FAILs and the notes come from the LLM judge.
+  - Most notes say a proposed test gives no budget or timing when the request did not price a test.
+- `evaluation/usage_report.md`: 500 Opus 5.5 sessions, 2,596 model calls, about 20.0M tokens, estimated $48.00
+  ($0.096 per request); the judge cost an estimated $19.24 more.
+- One correction after evaluation:
+  - The judge found that case_642 ignored a worst-case audit bound defined in its request.
+  - The engine gained `secondary_overrides`, and both cases whose requests define such a bound (case_642, case_643)
+    were re-run through `code/main.py`.
+  - Their superseded results and traces are kept in `code/runs/scored/superseded/`; every other row comes from the
+    first full run.
+
 ## Cost and nondeterminism
 
-- Usage comes from the CLI's per-session `modelUsage` and `total_cost_usd`; see `evaluation/usage_report.md`. A pilot
-  averaged about $0.10–0.15 per request on Opus 5.5 at medium effort.
+- Usage comes from the CLI's per-session `modelUsage` and `total_cost_usd`; see `evaluation/usage_report.md`.
 - The CLI does not expose sampling settings, so the text fields and the model's parameter choices can vary between
   runs. Numbers are deterministic given the parameters. The cached per-case results make the submitted CSV
   rebuildable exactly: delete `code/runs/scored/` to re-query the model.

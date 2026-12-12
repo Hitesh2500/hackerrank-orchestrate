@@ -185,6 +185,18 @@ def check_case(row: dict, rec: dict | None, tools: list[dict]) -> dict:
         if req["objective"] == "cost_per_outcome" and r["count"]:
             if abs((m["primary"]["value"] or 0) - round(r["spend"] / r["count"], 2)) > 0.006:
                 mism.append(f"{m['delivery_id']} cost per outcome")
+        if m["secondary"].get("basis"):
+            # request-defined bound on a pending report: the bound must cover the pending report's cohort
+            ov = next((o for o in params.get("secondary_overrides") or []
+                       if (o["ad_id"], o["scope_id"]) == (m["ad_variant_id"], m["scope"]["scope_id"])), None)
+            pend = latest([x for x in data.secondary_reports(m["delivery_id"], req["as_of"])
+                           if x["metric"] == req["secondary_metric"]])
+            if r["sstatus"] != "pending" or not ov or (pend and pend["denominator"] != ov["denominator"]):
+                mism.append(f"{m['delivery_id']} secondary bound")
+            else:
+                res["notes"].append(f"{m['ad_variant_id']} secondary judged on a request-defined bound "
+                                    f"{ov['numerator']}/{ov['denominator']} ({ov['basis']})")
+            continue
         if m["secondary"]["status"] != r["sstatus"] or (r["sval"] is not None and abs((m["secondary"]["value"] or 0) - r["sval"]) > 0.006):
             mism.append(f"{m['delivery_id']} secondary")
         if m["secondary"].get("meets_limit") != r["meets"]:
@@ -246,7 +258,11 @@ def check_case(row: dict, rec: dict | None, tools: list[dict]) -> dict:
             fail("decision", f"{ad} funded in {sid} without any delivery history there")
             continue
         r = [recompute(req, d["delivery_id"], excluded) for d in dels]
-        if not any(x["sstatus"] == "confirmed" and x["meets"] for x in r):
+        bound = next((o for o in params.get("secondary_overrides") or [] if (o["ad_id"], o["scope_id"]) == (ad, sid)), None)
+        bound_ok = bound is not None and all(x["sstatus"] == "pending" for x in r) and \
+            Fraction(int(bound["numerator"]) * 100, int(bound["denominator"])) <= Fraction(str(req["secondary_limit_pct"])) \
+            if req["secondary_operator"] == "<=" else False
+        if not any(x["sstatus"] == "confirmed" and x["meets"] for x in r) and not bound_ok:
             fail("decision", f"{ad} in {sid} funded without a settled passing {req['secondary_metric']}")
         if not any(x["pstatus"] == "confirmed" for x in r):
             fail("decision", f"{ad} in {sid} funded without a confirmed primary result")
@@ -466,6 +482,25 @@ def write_usage_report(path: Path, run_name: str, records: dict, judge: dict | N
               f"- Estimated total cost: ${cost:,.2f}",
               f"- Estimated cost per request: ${cost / max(n_requests, 1):,.4f}",
               f"- Model calls per request: {calls / max(n_requests, 1):.1f}", ""]
+    sup_dir = CODE_DIR / "runs" / run_name / "superseded" / "cases"
+    sup = {p.stem: json.loads(p.read_text()) for p in sorted(sup_dir.glob("*.json"))} if sup_dir.exists() else {}
+    if sup:
+        s_model, s_calls, s_sessions = usage_rows(sup)
+        st = Counter()
+        for c in s_model.values():
+            st.update(c)
+        s_in = st["input"] + st["cache_read"] + st["cache_write"]
+        lines += ["## Superseded sessions (not in output.csv)", "",
+                  "After the evaluator found a decision error in a case whose request defines a worst-case bound for a "
+                  "pending audit, the solution gained the `secondary_overrides` parameter and every case with such a "
+                  f"bound ({', '.join(sorted(sup))}) was re-run through `code/main.py`. "
+                  "The table above counts the sessions whose results are in output.csv. The superseded sessions "
+                  "used:", "",
+                  f"- Sessions: {s_sessions}; model calls: {s_calls}; input tokens {s_in:,}; output tokens "
+                  f"{st['output']:,}; estimated cost ${st['cost_micro'] / 1e6:,.2f}",
+                  f"- All agent sessions including superseded: {sessions + s_sessions} sessions, "
+                  f"{calls + s_calls} model calls, {tin + s_in + tot['output'] + st['output']:,} tokens, "
+                  f"estimated ${(tot['cost_micro'] + st['cost_micro']) / 1e6:,.2f}", ""]
     if judge:
         jm = defaultdict(Counter)
         jcalls = 0

@@ -155,6 +155,17 @@ def metric_row(req, params, deliveries, label=None):
     else:
         sstatus = "pending" if "pending" in sst else "unavailable"
 
+    # A bound the request itself defines for a pending secondary (e.g. worst case with unresolved items).
+    sbasis = None
+    for ov in params.get("secondary_overrides") or []:
+        if (ov.get("ad_id"), ov.get("scope_id")) == (d0["ad_id"], d0["scope_id"]) and len(deliveries) == 1 \
+                and sstatus != "confirmed" and ov.get("denominator"):
+            snum, sden = int(ov["numerator"]), int(ov["denominator"])
+            sval = _pct(snum, sden)
+            meets = _meets(snum, sden, op, lim)
+            sstatus = "projected"
+            sbasis = ov.get("basis") or "bound defined in the request"
+
     extra = []
     for c in params.get("extra_constraints") or []:
         reps = [secondary_report(req, d["delivery_id"], metric=c["metric"], exclude_ids=excl) for d in deliveries]
@@ -174,7 +185,7 @@ def metric_row(req, params, deliveries, label=None):
         "ad_id": d0["ad_id"], "scope_id": d0["scope_id"],
         "delivery_ids": [d["delivery_id"] for d in deliveries], "label": label,
         "spend": spend, "count": cnt, "pstatus": pstatus, "pval": pval,
-        "sstatus": sstatus, "sval": sval, "snum": snum, "sden": sden, "meets": meets,
+        "sstatus": sstatus, "sval": sval, "snum": snum, "sden": sden, "meets": meets, "sbasis": sbasis,
         "op": op, "limit": lim, "extra": extra,
         "outcome_report_ids": [r["report_id"] for r in orep if r],
         "secondary_report_ids": [r["report_id"] for r in srep if r],
@@ -191,7 +202,7 @@ def _fundable(req, params, m):
         return False, "excluded by request terms"
     if m["pstatus"] != "confirmed" or m["pval"] is None:
         return False, f"primary {m['pstatus']}"
-    if m["sstatus"] != "confirmed":
+    if m["sstatus"] != "confirmed" and not (m["sstatus"] == "projected" and m.get("sbasis")):
         return False, f"secondary {m['sstatus']}"
     if not m["meets"]:
         return False, "secondary limit missed"
@@ -421,6 +432,9 @@ def compute_plan(case_id: str, params: dict | None = None) -> dict:
         row["secondary"] = {"name": req["secondary_metric"], "unit": "percent", "value": m["sval"],
                             "numerator": m["snum"], "denominator": m["sden"], "status": m["sstatus"],
                             "operator": m["op"], "limit": _num(m["limit"]), "meets_limit": m["meets"]}
+        if m.get("sbasis"):
+            row["secondary"]["basis"] = m["sbasis"]
+            row["secondary"]["report_status"] = "pending"
         if m["extra"]:
             row["additional_limits"] = [{k: v for k, v in e.items() if k != "report_ids"} for e in m["extra"]]
         if m["pending_until"]:

@@ -25,6 +25,7 @@ You are a media-planning analyst at a marketing agency. For one client request y
 - `scope_ids`: only when the request restricts funding to particular eligible markets.
 - `value_per_outcome` (net_value): per-ad contribution terms stated in the question or in a signed, in-effect record. `incentive_per_outcome` only if the request states one differently from the request field.
 - `extra_constraints`: additional rate gates the request imposes (e.g. "zero live-mode misroutes" -> metric `live_mode_misrouting_rate`, operator `<=`, limit 0).
+- `secondary_overrides`: only when the request defines a bound for a pending secondary metric and says to decide on it (e.g. "require the worst-case rate to be at or below the limit", with unresolved items counted as failures). Pass the worst-case numerator and denominator; the engine checks the limit inclusively and marks the value as projected.
 - `shared_caps`: a cap covering several ads together; use the cap in effect at as_of.
 - `ad_cap_overrides` / `scope_cap_overrides`: only for caps stated in the question text.
 - `mode: "single_block"` with `blocks`: "book at most one complete block at its signed amount", outcomes projected as floor(price x historical outcomes / historical spend). `mode: "reservation"` with `blocks` (each with its signed `value_per_outcome`): full-budget alternatives judged on projected net value = projected outcomes x (contribution - incentive) - price, booked only if positive. Use the signed quote in effect at as_of; ignore superseded or next-cycle quotes.
