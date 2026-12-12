@@ -1,0 +1,658 @@
+{
+  "method": "Visual descriptions transcribed by a multimodal coding assistant from the supplied stills and three timestamped frames per reported video span; no outcomes or decisions stored.",
+  "images": {
+    "2ac05aa5357c7cbc24c51e39e489ca95f87fa4299b39242773f5fce6fa94cf84": "Amul storefront with yellow seats and \"Your favourite flavours, now closer to you.\" Address text mentions Waluj Mahanagar, Sambhajinagar.",
+    "9c4da10e0beca1b0b9a2e599e97571a2522e463030147905b445d904bdb1e0ec": "Red Amul parlour stand against blue with a red location pin; \"ALL OF AMUL. ALL IN ONE PLACE.\" Address line names Parbhani.",
+    "97fc0040e019dde6053f5809e248de1be5fc3563eb7cf8f606527a2af0b54449": "Close-up of an ear, a hand and a rounded purple earpiece beside sparkling jewellery; ANKER at top.",
+    "d871dc58520cee09a5db94284bd8bab01f98e8884a62142641932dc3b0bfca68": "A smiling man holds a small dark earpiece toward the camera. Caption fragment \"The Anker\".",
+    "f0e7995f3fa212d1dbe2885fc8222d190445a6b52516460651399e0acfb32705": "Black Apple phone photographed front and back on white; triple rear cameras.",
+    "dfa18a3ed786bd348178ee9d297675d1d49fd56f2c39fdc5e79dc8c2d9e87291": "Silver or white Apple phone shown front and back on white; triple rear cameras.",
+    "c98aa2ebd9fec44106ddb0b71b151e803eb2f856af7aac38ce7a1b1c6343baea": "Blue AT&T graphic with hands holding four coloured phones. \"AT&T unlimited starting at $25/mo per line for 4 lines.\"",
+    "10b79cc11851e39309cf8db67df3abeb926e9064dc9c4115307782921ade4d91": "Black Garmin watch over a yellow tag on blue with hanging ornaments; \"Save $250\".",
+    "f0a4bc247d0af219b41aa76311d3e308f0666a8fb0b948a66885bd867a777cd6": "Two panels of a man wearing blue ear-hook earbuds: wider head and shoulders above and close-up of ear below. \"Flex a cool hue\"; \"Sport Open Earbuds\".",
+    "951577ec4a09c80896815c7ecc31426eec6dad24ec2edc789a2f4c88dbdb4578": "One tan CHAGEE drink with cocoa-dusted cap. Handwritten labels include Da Hong Pao tea and tiramisu base.",
+    "bc48b62056e162a1f0544210309bbb1f4ee10de0aa98268d96493ab2a8e10dac": "Two green and cream CHAGEE matcha drinks side by side; labels mark tea base, tiramisu base and silky cap.",
+    "d62dd3a0d7a83e5c4386a8aa57b28d848fc784f9b945acee81fc02c7a673e5db": "One lidded drink in a decorative CHAGEE cup. Text names Da Hong Pao milk tea, tiramisu base.",
+    "84641d7970479c13e695d05abef4b0bb6d8c64a00998f6b15059df7952253009": "Fan of blue, red, beige and dark phone cases. \"Stack Leatherette\" and \"A Finer Way To Stack.\"",
+    "0d227245fcc86225e28241b211894a9f5a5676819dad57b005e7756cc2893983": "Close-up of blue and black phone cases and camera cutouts. \"Simply Timeless\" and \"A Refined Silhouette of Rich Leatherette.\"",
+    "05e4be2f1dbec68878f5411224639ada6a65303067f853fdf3c183b93ec07953": "Seated model dressed in black holding a burgundy phone case against their torso.",
+    "f5ee817aff5b5f85ed1ec9e50216cd99e9d1e5ef70a92f80224cd283325d1f22": "Close-up of a tan raised surround around three camera lenses. \"Elevated Protection\" and \"Raised Camera Bezel For Everyday Protection.\"",
+    "9414d653e524076b956c1c3d8d7ae76eb603e9555f6ec33fefab3b640895a415": "Exploded diagram of a pink camera control. \"Always In Control\"; callouts include matte glass, metal frame, silicone, printed circuit board and silicone coating.",
+    "884ef45ff76ae0fbcfbc14214a35d04346f57c4d3525d8c43cc3f8cf1177f47f": "Cropped figure in grey jacket and dark trousers holding a black phone beside the knee.",
+    "7999716b2a3f99e5164a14b123ecd51f92bcbd6ee43fb1a3d0a50b5bf7928cb3": "Phone cases in several orientations, with strap, orange grip or stand. \"Do More With Stack\" and \"Mix. Match. Make It Yours!\"",
+    "ed3d55f6e5c9ea4656bbd0a4962a2d7398817a4ec9e5b9f5407b3eb97405ef52": "Three phones in blue, red and black cases displayed on a round red tabletop.",
+    "e800580c8f71544240a20d229a49fc1e23c3746bc4bad96c4450549f72e0906f": "Black and orange DraftKings graphic. \"Introducing Battle Royale\", crown and NFL logo.",
+    "93190b1a7435793a009ea549e5861dd38d7b35e0797f9ff82e76d9b57576cbd1": "DraftKings football lineup graphic. \"This player won $50,000 with one $3 lineup\". Small ranking table to the right.",
+    "83c6a6d2a9d4afcc1fc16e1727ed7c1b2d18167623720097c9c91e581af98d2f": "Man holding iced Dunkin drink and breakfast sandwich. \"trying Dunkin's $6 Meal Deal\".",
+    "cc7fbf414be9686ee6f6a51276213423eaaecf140a49e4e2444ab51e493e1b46": "Model wearing a black Nike polo shirt with small white swoosh against white.",
+    "5323eb9286a0ab649c8d3d11720c318541ad16b6c48bbf77cf75e57dad464807": "Round red textured disc on a white background.",
+    "80d3f98ee75ce4d4fa4b71cf8deee248966c7fd0279ff36cbbb6a1424ac9dcde": "Open rear of an electric Ford van; two people handing over items. \"Clock in, fully charged\" and \"All-electric Ford E-Transit Custom\".",
+    "a2c0f2e9db3a343a229702acd63eec41c26b1064ea705d48218886d8cbf7944f": "Orange Ford Ranger against a mountain landscape. \"Do more. Book a 72hr test drive\" and \"plug-in hybrid\".",
+    "c2fac568b18be67d284b1f300305940ec01b44f6c8aca29526007bf164430411": "Mint-themed pale blue holiday still life with three drinks, chocolate cookies, mint leaves, ornaments and gift ribbon.",
+    "f31d59750c2a81ecd72adf8eeb96e7d20540c0842b98a027084a6bec569dcfc7": "Dark device close-up with glowing coloured light and green message bubble \"You're glowing\".",
+    "18910fcb79c79eca313bab5e580bede1938df2591dd472538624b541a3bcfc86": "Adult holding a drill, child playing on the floor and white dresser behind them. \"Anchoring furniture keeps homes safer.\"",
+    "a925d723be15e7bac58cd50eb04752cc723566b143d35be4b5ef65165f2a620d": "Adult beside a tipped white dresser with open drawers, toys and other belongings. \"Anchoring furniture keeps homes safer.\"",
+    "555558fb98409d134305b82e0a97e9c6b32d1a08da4d2c454493972ef3d4e929": "Adult pointing next to tipped white dresser with open drawers, lamp and toys. Grey background without a headline in this image.",
+    "a7f489037b04d0d37a31522f3389085f535b1490e7f547ff6242e343a4e43279": "Lindt Christmas tree and gift boxes on red backdrop. \"Chocolate Gifts Delivered to your Door\".",
+    "a2487de8a1e335f3be547e45f1481804f8bc7f77a7b70be5c4aa6a3ab4f9a376": "Person using a laptop awkwardly positioned in a large upholstered chair. White \"Cut the bull$pend.\" copy and LinkedIn logo.",
+    "92e01a8abb7320e4d6b83290a9a3ab34dc833a8659e0e5aa9bd7739dde492268": "Woman in red standing beside smoking cake/dessert and holding a mug. White \"Cut the bull$pend.\" copy and LinkedIn logo.",
+    "2145ea5529d66cbf3c6d379bce3a999bf2058770bc6fcc5f65af4a89907e27b4": "Red and gold top with a cream skirt and gold hem, displayed flat on white.",
+    "f21501e9763fb79e3b19fd88fe0ca703b52cf007172433f9d3d14953a656a36c": "Glossy cluster of metallic purple and gold balloons against white.",
+    "713748e3c48917125058f67d6c095d058d8f9be80f7a2190f2f5b30c7dacbbc5": "Red, beige and dark New Balance shopping bags. \"Up to 40% off select styles\".",
+    "c1a24b1e5c84ac351dd72523cd33c556bc1c53755c5777cd244c6b90b0cf2643": "White Nike trainer with dark navy trim and swoosh, shown in profile against white.",
+    "5b6f431ec2dc8feee49f76090b09d0d652b156dadb906102678a76a5aebbaf4b": "All-black Nike trainer shown in profile against white.",
+    "4dca61a27eee7e046b4b507105a08c7e6799be52fab2d8199526250cea228891": "Person with long reddish braids handling a rectangular panel on server rack equipment.",
+    "6caf158879b1636c06a7a09665b487bc46880665ec43348208c4edf8c6ed411b": "Long unoccupied aisle of server racks with lights above.",
+    "6ebe1c340744153d76f7b3c8d9a82fbbe4f24ec6645b6c19e44430104c2c7a24": "Postman graphic: \"A faster way to tame API sprawl.\" \"Read the guide\" button. Guide cover explicitly mentions Platform Engineering for Financial Services.",
+    "662b7620fa7162aa9448c4ef9bd165ee6b99edd7f7bae5715f85ce963925a6dc": "Postman graphic: \"A faster way to tame API sprawl.\" \"Read the guide\" button. The cover says \"API Platform Engineering: From API Sprawl to Governed by Default.\"",
+    "c926cfa439764c5913253a374d8002cf8c819f0d08738139107c6aabb9858c55": "PUMA logo above two fashion models in patterned red and dark clothing with red shoes, against a tan interior.",
+    "b277ccf313c8c81b782781f03ace008b55ac56a9fc0bdd637f546ffddf7272ef": "PUMA logo beside model in black-and-white track jacket holding up a smartphone, on purple-lit backdrop.",
+    "f8e86ffa7faf2ddccf268ec497521a7b6d40e9245ce1b2f4d88befaac126c79d": "Green Ramp graphic. \"AI costs. Clearer ownership.\" A dashboard shows \"$884K spent this week\" and Opus 4.6.",
+    "a4d3551494c54f0db28d09441429f55cd8dd47d4da786a878d9c89125c7fbd53": "Green Ramp graphic. \"AI spend changed. Know why.\" \"Trace changes by provider and model.\" Dashboard includes AI token spend and output tokens.",
+    "fe24acda3831e505153c723d89e9e56fa6adddc9e090254ba65a2d2d8404466b": "White Renault Kangoo Van against a grey studio background with Renault diamond logo.",
+    "5f5dc21e8c6925dad8cd04a84ce4e2d41fc129476507396210f61b27bc8a14ae": "White Renault Kangoo parked outside a blue/green building. \"Renault Kangoo E-Tech Electric\".",
+    "5ce51d7044dae70954f7043921ce3a854ea48aa4053c3a5a9d62b6a400413bdc": "Square ad. \"Easy to set up. Ready to sell.\" Motion-blurred scene inside a shop at the counter.",
+    "0c838cfe50bb1b91dac4d6ae4e04742eea47e40449b3be613cec1e03a90a22b6": "Square ad. \"Switch to Square and get paid faster.\" Person behind a counter facing customers and a terminal.",
+    "878f16afcef82c3dd2fd85f6b7746b0a410f691d714c8952da2b36ae4c7458c2": "Two white Apple-style wireless earbuds enlarged on a white background.",
+    "a2df500572ea8c0ce9c336acfbc6d9ef93f4d2ad3a80897f7fb1cb822d1217c3": "Over-ear headphones layered in several pale colours. Label reads \"AirPods Max 2\".",
+    "9cbb12cb2f6e639f51b6b21e70e61bf560bd34804bf26165ff4c13316f29eca5": "\"Give the gift of whoa!\" Above a grid of bright phones/accessories, a keyboard and a circular tracker.",
+    "ed212e2f50c41f0e578bb2216f518f11baaf5faa44a54157422d616297410221": "Red \"New\" label above two Apple watches. \"The most accurate heart rate sensing in a wearable.\" Apple Watch Series 12."
+  },
+  "videos": {
+    "c021e5978c8fe6187f158eaabfed8836b9d3366dcaeb6012b95a94f7592bf8ce": [
+      {
+        "start_ms": 0,
+        "end_ms": 5339,
+        "sampled_times_ms": [
+          800,
+          2669,
+          4591
+        ],
+        "description": "A woman opens her front door to Amazon Grocery bags. A phone screen in the later frames reads “Low prices, every day.”"
+      },
+      {
+        "start_ms": 4900,
+        "end_ms": 10500,
+        "sampled_times_ms": [
+          5740,
+          7700,
+          9716
+        ],
+        "description": "At a shared meal table, a woman sits with children and family around fruit, produce and dishes. Children reach for food."
+      }
+    ],
+    "8f8286d80b648766fcab7d8ff07627f511356f1cd05ffc18fbbdb550243bf95d": [
+      {
+        "start_ms": 0,
+        "end_ms": 4838,
+        "sampled_times_ms": [
+          725,
+          2419,
+          4160
+        ],
+        "description": "A woman standing in the doorway by grocery bags speaks; a hand holds a phone with “Low prices, every day.”"
+      },
+      {
+        "start_ms": 4900,
+        "end_ms": 10500,
+        "sampled_times_ms": [
+          5740,
+          7700,
+          9716
+        ],
+        "description": "Individual adults appear one at a time at the kitchen counter. A woman holds a white mug and a man holds a green drink by the fruit."
+      }
+    ],
+    "ec49adf55a0bb8fd3909f1a644a63b9ef5e7ff88ba9f06535c49ca80f28147a0": [
+      {
+        "start_ms": 0,
+        "end_ms": 4133,
+        "sampled_times_ms": [
+          619,
+          2066,
+          3554
+        ],
+        "description": "The AT&T globe on a blue field is followed by “Same phones. New plan.”"
+      },
+      {
+        "start_ms": 1700,
+        "end_ms": 5400,
+        "sampled_times_ms": [
+          2255,
+          3550,
+          4882
+        ],
+        "description": "“Same phones. New plan.” on a blue screen; in the later frame a hand holds a fan of several colored phones. No price is visible in these samples."
+      },
+      {
+        "start_ms": 7200,
+        "end_ms": 11600,
+        "sampled_times_ms": [
+          7860,
+          9400,
+          10984
+        ],
+        "description": "The blue screen reads “AT&T unlimited starting at $25/mo per line”. The later two frames add “for 4 lines”. Hands hold several different phones beneath."
+      }
+    ],
+    "24dcb1dc7c3a13ee9bc232efc0e5181a6590c9436124182ac2cc628a6a5a3317": [
+      {
+        "start_ms": 0,
+        "end_ms": 5120,
+        "sampled_times_ms": [
+          768,
+          2560,
+          4403
+        ],
+        "description": "A small two-story Calico Critters toy house opens to show furnished rooms and figures inside. Red patterned surround with brand title."
+      }
+    ],
+    "ec83bda8a98502fabaaee871c05d1130a55c3dd1cadb47668f8a8b4f521ff1b3": [
+      {
+        "start_ms": 0,
+        "end_ms": 5105,
+        "sampled_times_ms": [
+          765,
+          2552,
+          4390
+        ],
+        "description": "Calico Critters figures stand outside a white house with a red roof; smiling children play with the house."
+      }
+    ],
+    "8cb7d7203b3bbdac35a47a4a9ddc0f239b4279b04f3c8df212de08aea75f4108": [
+      {
+        "start_ms": 0,
+        "end_ms": 5533,
+        "sampled_times_ms": [
+          829,
+          2766,
+          4758
+        ],
+        "description": "Light blue headphones and earbuds on a blue background with “COASTAL LIMITED-EDITION COLLECTION”. A woman wears matching over-ear headphones."
+      }
+    ],
+    "12af1ba85ebe371b4356165a317805f5e7af113a23e1a01d10037cc26efc2a16": [
+      {
+        "start_ms": 0,
+        "end_ms": 7860,
+        "sampled_times_ms": [
+          1179,
+          3930,
+          6759
+        ],
+        "description": "A performer stands in a purple booth under the physical Cadbury Secret Santa Postal Service sign and holds a purple “Send a free gift secretly” board."
+      }
+    ],
+    "e47e8774b9d1cbdabbbac1aae158265b39e4bcfcf1b9834c13ca4d5617160b8f": [
+      {
+        "start_ms": 0,
+        "end_ms": 4700,
+        "sampled_times_ms": [
+          705,
+          2350,
+          4042
+        ],
+        "description": "A live presenter in a physical purple Postal Service booth raises and holds a purple message board reading “Send a free gift secretly”."
+      },
+      {
+        "start_ms": 0,
+        "end_ms": 6059,
+        "sampled_times_ms": [
+          908,
+          3029,
+          5210
+        ],
+        "description": "The man beneath the illuminated Cadbury Secret Santa Postal Service sign raises a purple gift message board; the purple shutter closes."
+      }
+    ],
+    "0f208dc3891e03ea92f3716ff3e1435044383fc7f8a93c04929cf004a8ba8824": [
+      {
+        "start_ms": 0,
+        "end_ms": 4240,
+        "sampled_times_ms": [
+          636,
+          2120,
+          3646
+        ],
+        "description": "Purple animated graphic reads “Send a free gift secretly to someone special”. Small “Search Cadbury Secret Santa” line below a white logo. Illustrated Santa enters from the right."
+      },
+      {
+        "start_ms": 0,
+        "end_ms": 10005,
+        "sampled_times_ms": [
+          1500,
+          5002,
+          8604
+        ],
+        "description": "Purple graphic with a cartoon shushing Santa, “Send a free gift secretly to someone special” and “Search Cadbury Secret Santa”."
+      }
+    ],
+    "10992cfb1827925cf34289d6e01a79e6822657451ac396ec366e75e441a21367": [
+      {
+        "start_ms": 0,
+        "end_ms": 3000,
+        "sampled_times_ms": [
+          450,
+          1500,
+          2580
+        ],
+        "description": "A presenter in a dark sweater sits at a desk behind an open laptop, blackboard in the room behind him."
+      },
+      {
+        "start_ms": 0,
+        "end_ms": 10260,
+        "sampled_times_ms": [
+          1539,
+          5130,
+          8823
+        ],
+        "description": "A presenter sits at an open laptop in the first sample; later shots cut closer to the speaker's face."
+      }
+    ],
+    "a450e4b6986e41abbc189f42bc1f6349a63299963027c97182cbab11582fe971": [
+      {
+        "start_ms": 0,
+        "end_ms": 2900,
+        "sampled_times_ms": [
+          435,
+          1450,
+          2494
+        ],
+        "description": "The shot frames a man in a green sweater talking at a table with the laptop outside the frame."
+      },
+      {
+        "start_ms": 0,
+        "end_ms": 7132,
+        "sampled_times_ms": [
+          1069,
+          3566,
+          6133
+        ],
+        "description": "Green-sweater speaker at a table in the opening excerpt, then a close-up of another speaker during their discussion."
+      }
+    ],
+    "0bb5980ebb8ecd6ab90d6a18b0fa9778d97421cef638836192f6cf65fda084e6": [
+      {
+        "start_ms": 0,
+        "end_ms": 5367,
+        "sampled_times_ms": [
+          805,
+          2683,
+          4615
+        ],
+        "description": "A dark-red textured phone case rotates to expose its back with an open camera cutout, rounded lower edge, and circular button shapes."
+      }
+    ],
+    "5e0c05a82654b7e849ee608daa722e14d84a08e5d118cfaf3e4f3580008ce6d0": [
+      {
+        "start_ms": 0,
+        "end_ms": 3090,
+        "sampled_times_ms": [
+          463,
+          1545,
+          2657
+        ],
+        "description": "“Put repetitive work on auto-repeat.” The view zooms onto the green New automation button."
+      },
+      {
+        "start_ms": 2700,
+        "end_ms": 6200,
+        "sampled_times_ms": [
+          3225,
+          4450,
+          5710
+        ],
+        "description": "“Put repetitive work on auto-repeat” above a new automation setup dialog with a name, trigger, time of day, day-of-week fields and instructions."
+      },
+      {
+        "start_ms": 8700,
+        "end_ms": 11600,
+        "sampled_times_ms": [
+          9135,
+          10150,
+          11194
+        ],
+        "description": "The app displays a changelog draft and generated release notes with a highlights section under “Put repetitive work on auto-repeat.”"
+      }
+    ],
+    "675195c2cee0da7203f326f271a0c349f4ca1180d344e294f5f83c8ba9a2c58b": [
+      {
+        "start_ms": 0,
+        "end_ms": 4160,
+        "sampled_times_ms": [
+          624,
+          2080,
+          3577
+        ],
+        "description": "“A single change, scaled across the stack.” GitHub interface and a repository dropdown."
+      }
+    ],
+    "116610e31f2f5d22c3b6e6781e068460926638439a6e620c106fab9414bb4299": [
+      {
+        "start_ms": 0,
+        "end_ms": 3100,
+        "sampled_times_ms": [
+          465,
+          1550,
+          2666
+        ],
+        "description": "A blonde train rider in a yellow top is holding a wrapped Hershey's bar, then brings the chocolate to her mouth."
+      },
+      {
+        "start_ms": 0,
+        "end_ms": 6006,
+        "sampled_times_ms": [
+          900,
+          3003,
+          5165
+        ],
+        "description": "Inside a commuter train, a blonde rider wearing yellow holds a wrapped Hershey's bar and another passenger gestures by the poles."
+      }
+    ],
+    "c73eeb90b9393caca7372697777019d19b84211e37c38349ddc7308bb369f92f": [
+      {
+        "start_ms": 0,
+        "end_ms": 3100,
+        "sampled_times_ms": [
+          465,
+          1550,
+          2666
+        ],
+        "description": "In the opening a hand holds a clearly labeled HERSHEY'S Salted Caramel Creme wrapper in close-up. Later a purple-accented Affogato wrapper fills the frame."
+      },
+      {
+        "start_ms": 0,
+        "end_ms": 4213,
+        "sampled_times_ms": [
+          631,
+          2106,
+          3623
+        ],
+        "description": "An isolated Salted Caramel Creme wrapper held near camera in the opening second is followed by Affogato and people in a train."
+      }
+    ],
+    "4b736c58689f025cc7bbd5288845167dfdccc734f601bd87d1fef7f49fd187a6": [
+      {
+        "start_ms": 0,
+        "end_ms": 4367,
+        "sampled_times_ms": [
+          655,
+          2183,
+          3755
+        ],
+        "description": "Two women hug beside baggage and one wheels a suitcase outdoors at night. Getaway/travel footage."
+      }
+    ],
+    "091501a2a5173d7235facd65a23b7415700d96cecfc9ac07d485c5f61906bca5": [
+      {
+        "start_ms": 0,
+        "end_ms": 10200,
+        "sampled_times_ms": [
+          1530,
+          5100,
+          8772
+        ],
+        "description": "Woman running on the street with a caption about a 5K, then two women standing side by side indoors."
+      },
+      {
+        "start_ms": 400,
+        "end_ms": 4400,
+        "sampled_times_ms": [
+          1000,
+          2400,
+          3840
+        ],
+        "description": "Forward-facing view of a woman running outdoors. Her training caption reads “Signed up for a 5K with my runner sister ... accidentally joined training camp”."
+      },
+      {
+        "start_ms": 31700,
+        "end_ms": 35800,
+        "sampled_times_ms": [
+          32315,
+          33750,
+          35226
+        ],
+        "description": "Runners on the street followed by a side profile while moving, with the blue open-ear clip visible on the ear."
+      }
+    ],
+    "a92f1ba9e1a3db4ebc15e0053fc2cae7af5c3bc5e84a3b3cedd7a7efaa7ef669": [
+      {
+        "start_ms": 0,
+        "end_ms": 5200,
+        "sampled_times_ms": [
+          780,
+          2600,
+          4472
+        ],
+        "description": "A group-chat screenshot under “Still sorting shifts in the group chat?” changes to a prompt being typed: “Create a shared shift schedule with attendance and leave”."
+      },
+      {
+        "start_ms": 0,
+        "end_ms": 5733,
+        "sampled_times_ms": [
+          859,
+          2866,
+          4930
+        ],
+        "description": "Group-chat messages above a gradient background, then a prompt for a shared shift schedule; no completed roster is visible in the sampled frames."
+      },
+      {
+        "start_ms": 6300,
+        "end_ms": 11500,
+        "sampled_times_ms": [
+          7080,
+          8900,
+          10772
+        ],
+        "description": "A populated weekly shift schedule headed “This week” shows named workers, shift times, attendance and time off. The later overlay is “One schedule the whole team can see”."
+      }
+    ],
+    "4d4ffa953653f0c338b81774ad1360b25f5186e9999007dd8874d0af227369c2": [
+      {
+        "start_ms": 0,
+        "end_ms": 8667,
+        "sampled_times_ms": [
+          1300,
+          4333,
+          7453
+        ],
+        "description": "A man speaks in front of the camera; a laptop view appears beside the caption “So I built this on Lovable.”"
+      }
+    ],
+    "46610e58607f57a96862153b7f4da939d22b9127288c64ecdc7800546e414e4d": [
+      {
+        "start_ms": 0,
+        "end_ms": 4260,
+        "sampled_times_ms": [
+          639,
+          2130,
+          3663
+        ],
+        "description": "Cartoon people in red and yellow and reindeer with red scarves dance with music notes and cans."
+      }
+    ],
+    "839b3cad17a961f1a5c10ff2384af13cab0d05c8695c50530e16f360e20b1690": [
+      {
+        "start_ms": 0,
+        "end_ms": 4260,
+        "sampled_times_ms": [
+          639,
+          2130,
+          3663
+        ],
+        "description": "Animated festive gathering with dancing figures, reindeer, music notes and a large silver-blue can."
+      }
+    ],
+    "7b7320fd2f14dcc723438f5b8254759cc2cc4be4d7c6f519fd823e148af2f990": [
+      {
+        "start_ms": 0,
+        "end_ms": 4963,
+        "sampled_times_ms": [
+          744,
+          2481,
+          4268
+        ],
+        "description": "“SAMSUNG presents” over seated people talking in a living room; the title Switchers appears."
+      }
+    ],
+    "54c9fbf06c627531fa7a4b52a754c8ad416efc8b4ed2190eb8fdc20a3f2db9da": [
+      {
+        "start_ms": 0,
+        "end_ms": 5200,
+        "sampled_times_ms": [
+          780,
+          2600,
+          4472
+        ],
+        "description": "“SAMSUNG presents” overlays a seated woman and a cast conversation on a couch."
+      },
+      {
+        "start_ms": 0,
+        "end_ms": 7799,
+        "sampled_times_ms": [
+          1169,
+          3899,
+          6707
+        ],
+        "description": "Seated cast members talk, with a Switchers title; a man in a sleeveless white shirt stands up in the room."
+      },
+      {
+        "start_ms": 7800,
+        "end_ms": 12000,
+        "sampled_times_ms": [
+          8430,
+          9900,
+          11412
+        ],
+        "description": "A woman holds an unfolded phone; the screen is tapped and “Quick Share” is readable in the middle sampled frame."
+      }
+    ],
+    "869e6a69e8571ad6eb748102ef91bf9dced9531971b6b808edfc743379d7406a": [
+      {
+        "start_ms": 0,
+        "end_ms": 6400,
+        "sampled_times_ms": [
+          960,
+          3200,
+          5504
+        ],
+        "description": "A mobile checkout screen and “Order in the app & pay your way”; several drinks under “Pay with cash, card or the app”."
+      }
+    ],
+    "08d02f11cb52ac9dce6da9fce9ba23812b932fb6633b96cbd634d91009188d23": [
+      {
+        "start_ms": 0,
+        "end_ms": 3900,
+        "sampled_times_ms": [
+          585,
+          1950,
+          3354
+        ],
+        "description": "“Coffee break? We've got you.” over a woman holding a drink, followed by a phone shot reading “Order ahead in the app”."
+      },
+      {
+        "start_ms": 0,
+        "end_ms": 4000,
+        "sampled_times_ms": [
+          600,
+          2000,
+          3440
+        ],
+        "description": "A green drink and the “Coffee break?” message are followed by a hand holding a phone with “Order ahead in the app” overlaid."
+      },
+      {
+        "start_ms": 0,
+        "end_ms": 4033,
+        "sampled_times_ms": [
+          604,
+          2016,
+          3468
+        ],
+        "description": "The coffee-break shot cuts to someone holding a phone, with “Order ahead in the app” visible by the end of this window."
+      },
+      {
+        "start_ms": 0,
+        "end_ms": 10005,
+        "sampled_times_ms": [
+          1500,
+          5002,
+          8604
+        ],
+        "description": "Woman offers a drink, then “Pick the time that works for you” above the pickup-time selector; choices include 3–6 mins or schedule. End overlay invites the viewer to download the app."
+      }
+    ],
+    "4d89c7306b0ab1fcb8847b9d7f18fb6b16f530e39adfe587e215def6095a5378": [
+      {
+        "start_ms": 0,
+        "end_ms": 6300,
+        "sampled_times_ms": [
+          945,
+          3150,
+          5418
+        ],
+        "description": "Purple graphic reads “Now that you can build faster” then “Launch sooner with Stripe”."
+      },
+      {
+        "start_ms": 20700,
+        "end_ms": 24500,
+        "sampled_times_ms": [
+          21270,
+          22600,
+          23968
+        ],
+        "description": "Plain purple title card reads “Start selling in minutes with payment links”."
+      }
+    ],
+    "9ca1992e45a042047f27da99b46e4973bcd38536222882194b446ad2dce296df": [
+      {
+        "start_ms": 0,
+        "end_ms": 8133,
+        "sampled_times_ms": [
+          1219,
+          4066,
+          6994
+        ],
+        "description": "A man in a dark cap speaks to camera, followed by a split screen showing a web form."
+      },
+      {
+        "start_ms": 21000,
+        "end_ms": 25800,
+        "sampled_times_ms": [
+          21720,
+          23400,
+          25128
+        ],
+        "description": "A checkout form with a payment-method list (Card, direct debit, WeChat, Alipay) and a green “Pay with Link” button; a hand cursor moves between options."
+      }
+    ]
+  },
+  "crops": {
+    "2ac05aa5357c7cbc24c51e39e489ca95f87fa4299b39242773f5fce6fa94cf84": {
+      "top_76_pct": "The upper crop shows the Amul storefront, orange seats and “YOUR FAVOURITE FLAVOURS, NOW CLOSER TO YOU.” No other store address is visible within this crop."
+    }
+  },
+  "frame_ocr": {
+    "08d02f11cb52ac9dce6da9fce9ba23812b932fb6633b96cbd634d91009188d23": {
+      "1500": {
+        "ocr_text": "Coffee break? We've got you.",
+        "method": "Tesseract 5 LSTM English via Tesseract.js, OCR of original frame at sampled_time_ms",
+        "sampled_time_ms": 1500
+      },
+      "3500": {
+        "ocr_text": "Order ahead in the app",
+        "method": "Tesseract 5 LSTM English via Tesseract.js, OCR of original frame at sampled_time_ms",
+        "sampled_time_ms": 3500
+      },
+      "5900": {
+        "ocr_text": "Pick the time that works for you",
+        "method": "Tesseract 5 LSTM English via Tesseract.js, OCR of original frame at sampled_time_ms",
+        "sampled_time_ms": 5900
+      },
+      "8902": {
+        "ocr_text": "Download the app and join",
+        "method": "Tesseract 5 LSTM English via Tesseract.js, OCR of original frame at sampled_time_ms",
+        "sampled_time_ms": 8902
+      }
+    }
+  }
+}
