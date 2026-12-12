@@ -310,7 +310,9 @@ Request (the client's question and rules):
 Evidence visible at the cutoff (all numbers the agent could use):
 {evidence}
 
-Deterministic checks already run by the evaluator (trust these for arithmetic):
+Deterministic checks already run by the evaluator. These are verified by code against the raw tables: every cited
+record exists and was published by the cutoff, and every metric value recomputes. Do not re-litigate record existence
+or arithmetic; if you believe a record is missing, re-read the evidence listing above.
 {checks}
 
 Agent tool calls in order: {tools}
@@ -334,12 +336,42 @@ JUDGE_SCHEMA = {"type": "object", "properties": {
 
 
 def compact_evidence(cid: str) -> str:
+    """Readable listing of everything the agent could see at the cutoff."""
     from agent.tools import CaseTools
     ev = CaseTools(cid).get_case_evidence()
-    ev.pop("campaign_brief", None)
+    out = ["SCOPES:"]
+    for s in ev["scopes"]:
+        out.append(f"- {s['scope_id']}: {s['region'] or s['country']}, {s['platform']} {s['channel']}, {s['os']}, "
+                   f"{s['language']}, {s['audience']}; eligible={s['eligible']}; cap={s['max_spend_usd']}")
+    out.append("DELIVERIES (records visible at as_of):")
+    for d in ev["deliveries"] + ev["referenced_deliveries_outside_case_scopes"]:
+        out.append(f"- {d['delivery_id']}: {d['ad_id']} ({d['ad_source']}) in {d['scope_id']} "
+                   f"(eligible={d['scope_eligible']}), {d['delivery_date']}, spend ${d['spend_usd']}, "
+                   f"impressions {d['impressions']}, clicks {d['clicks']}")
+        for r in d["outcome_reports"]:
+            cnt = r["count"] if r["count"] is not None else f"PENDING until {r['settles_on']}"
+            note = f" [{r['measurement_definition']}]" if r["measurement_definition"] else ""
+            out.append(f"    {r['report_id']} {r['stage']} {r['event']} = {cnt} (reported {r['reported_on']}){note}")
+        for r in d["secondary_reports"]:
+            val = (f"{r['numerator']}/{r['denominator']}" if r["numerator"] is not None
+                   else f"PENDING until {r['settles_on']} (denominator {r['denominator']})")
+            out.append(f"    {r['report_id']} {r['metric']} = {val} over {r['window_days']} days (reported {r['reported_on']})")
+        if d.get("ab_tests"):
+            out.append(f"    in A/B tests: {d['ab_tests']}")
+    out.append("AD LIMITS published by as_of:")
+    for l in ev["ad_limits"]:
+        out.append(f"- {l['limit_id']} {l['ad_id']} in {l['scope_id']}: max ${l['max_spend_usd']}, capacity "
+                   f"{l['remaining_capacity']}, effective {l['effective_on']} (in force={l['in_effect']}): {l['reason']}")
+    seen_ab = sorted({t[0] for d in ev["deliveries"] for t in d.get("ab_tests", [])})
+    for comp in seen_ab:
+        rows_ab = data.ab_test(comp, data.get_request(cid)["as_of"])
+        out.append(f"A/B {comp}: " + "; ".join(f"{r['arm_id']}={r['delivery_id']}" for r in rows_ab)
+                   + f". Changed: {rows_ab[0]['changed_element']} Held fixed: {rows_ab[0]['held_fixed']} "
+                     f"Assignment: {' | '.join(sorted({r['assignment_method'] for r in rows_ab}))}")
+    out.append("ADS:")
     for a in ev["ads"]:
-        a.pop("media_paths", None)
-    return json.dumps(ev, ensure_ascii=False, default=str)[:30000]
+        out.append(f"- {a['ad_id']} ({a['ad_source']}, {a['brand']}): CTA '{a['cta']}', copy: {a['ad_copy']}")
+    return "\n".join(out)
 
 
 def judge_case(row: dict, checks: dict, cache: Path) -> dict:
