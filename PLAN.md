@@ -1,6 +1,6 @@
 # PLAN — Are the Campaigns Working? (HackerRank Orchestrate, Dec 2026)
 
-Status: plan only. Nothing below is built yet. Waiting for approval.
+Status: approved 2026-12-12 and implemented in `code/` (see `code/README.md`).
 
 ## 0. Setup state (verified 2026-12-12)
 
@@ -122,14 +122,14 @@ The deterministic checks in S7 cover:
 - the secondary limit is respected;
 - test cost and fit are recomputed.
 
-## 6. Decisions needed from you
+## 6. Decisions (approved 2026-12-12)
 
-1. **API key.** Anthropic is the only allowed LLM host. Please provide a key through the environment's credential prompt; it will not be written to any file. I will not use any key already in this container without your say-so.
-2. **Model.** My recommendation:
-   - Agent: `claude-opus-5-5` at $4/$20 per MTok.
-   - Evaluator judge: `claude-sonnet-5-5` at $2/$10 per MTok.
-   - A rough estimate, assuming about 20K input and 3K output tokens per case, is $50–80 for the full Opus run. This is unverified; the S5 pilot measures it.
-3. **Commits.** I will commit `code/` and `PLAN.md` to `claude/practical-cori-2x0wvp`. `output.csv`, `log.txt` and the zips stay untracked (AGENTS.md).
+1. **No API key.** Claude is called live through the Claude Code CLI in headless mode (`claude -p`), which reports tokens and cost per session.
+2. **Models.**
+   - Agent: `claude-opus-5-5` at medium effort.
+   - Evaluator judge: `claude-sonnet-5-5`.
+   - The pilot measured about $0.10–0.15 per request.
+3. **Commits.** `code/` and `PLAN.md` go to `claude/practical-cori-2x0wvp`. `output.csv`, `log.txt`, run caches, traces and the zips stay untracked (AGENTS.md).
 
 ## 7. Known limits
 
